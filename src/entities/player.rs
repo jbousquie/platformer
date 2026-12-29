@@ -124,20 +124,17 @@ impl Player {
         if self.invincible() && ((self.invincibility_timer * 10.0) as u32) % 2 == 1 {
             return;
         }
-        // Animated frames per state. The sprite is drawn **2× taller than
-        // wide** (height = rectangle height, width = half), centered and
-        // standing on the rectangle's bottom edge — the game-dev decision
-        // for how the pack knight respects its rectangle; the trimmed
-        // content bbox is stretched into that box.
+        // Animated frames per state. The sprite is drawn **2× the rectangle**
+        // (50×100 world, 1:2 ratio) anchored on the rectangle's bottom edge:
+        // the knight clearly dominates the baddies (40×40) with its head
+        // above the hitbox (game-dev decision; the physics rectangle stays
+        // the original 50×50). The trimmed content bbox is stretched into
+        // that box.
         let assets = crate::render::assets::assets();
         let rect = self.rect();
-        let sprite_w = rect.h / 2.;
-        let dest = Rect::new(
-            rect.x + (rect.w - sprite_w) / 2.,
-            rect.y,
-            sprite_w,
-            rect.h,
-        );
+        let sprite_w = rect.w;
+        let sprite_h = rect.h * 2.;
+        let dest = Rect::new(rect.x, rect.bottom() - sprite_h, sprite_w, sprite_h);
         let now = get_time() as f32;
         match self.state {
             PlayerState::Idle => assets.draw_strip_frame(

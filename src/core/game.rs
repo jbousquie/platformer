@@ -242,6 +242,7 @@ impl Game {
             &self.level.left_wall,
             &self.level.right_wall,
             &self.level.ceiling,
+            dt,
         );
     }
 
@@ -260,6 +261,7 @@ impl Game {
                         &self.level.ground,
                         &self.level.left_wall,
                         &self.level.right_wall,
+                        dt,
                     );
                 }
             } else {
@@ -304,6 +306,7 @@ impl Game {
                         &self.level.ground,
                         &self.level.left_wall,
                         &self.level.right_wall,
+                        dt,
                     );
                 }
             } else {
@@ -329,6 +332,7 @@ impl Game {
                 &self.level.left_wall,
                 &self.level.right_wall,
                 &self.level.ceiling,
+                dt,
             );
         }
 

@@ -12,7 +12,7 @@ use crate::core::constants::{
 use crate::entities::cube::{Cube, CubeState};
 use crate::entities::player::{HeldObject, Player};
 use ::rand::{rng, RngExt};
-use macroquad::prelude::{get_frame_time, vec2, Rect, Vec2};
+use macroquad::prelude::{vec2, Rect, Vec2};
 
 /// Resolves collisions between the player and the level, including boundaries, platforms, and blocks.
 pub fn resolve_player_collisions(
@@ -24,6 +24,7 @@ pub fn resolve_player_collisions(
     left_wall: &Rect,
     right_wall: &Rect,
     ceiling: &Rect,
+    dt: f32,
 ) {
     player.on_ground = false;
 
@@ -71,7 +72,7 @@ pub fn resolve_player_collisions(
             if player.rect().overlaps(surface) {
                 // To prevent sinking, check if the player was above the surface in the previous frame.
                 let previous_player_bottom =
-                    player.position.y + player.size.y - player.velocity.y * get_frame_time();
+                    player.position.y + player.size.y - player.velocity.y * dt;
                 if previous_player_bottom <= surface.y {
                     player.position.y = surface.y - player.size.y;
                     player.velocity.y = 0.;
@@ -89,8 +90,8 @@ pub fn resolve_player_collisions(
             let block_rect = block.rect();
             if player_rect.overlaps(&block_rect) {
                 let previous_player_right =
-                    player.position.x + player.size.x - player.velocity.x * get_frame_time();
-                let previous_player_left = player.position.x - player.velocity.x * get_frame_time();
+                    player.position.x + player.size.x - player.velocity.x * dt;
+                let previous_player_left = player.position.x - player.velocity.x * dt;
 
                 // Collision from the left.
                 if previous_player_right <= block_rect.left()
@@ -119,6 +120,7 @@ pub fn resolve_baddie_collisions(
     left_wall: &Rect,
     right_wall: &Rect,
     ceiling: &Rect,
+    dt: f32,
 ) {
     baddie.on_ground = false;
 
@@ -175,7 +177,7 @@ pub fn resolve_baddie_collisions(
             for surface in &surfaces {
                 if baddie.rect().overlaps(surface) {
                     let previous_baddie_bottom =
-                        baddie.position.y + baddie.size.y - baddie.velocity.y * get_frame_time();
+                        baddie.position.y + baddie.size.y - baddie.velocity.y * dt;
                     if previous_baddie_bottom <= surface.y {
                         baddie.position.y = surface.y - baddie.size.y;
                         baddie.velocity.y = 0.;
@@ -199,9 +201,9 @@ pub fn resolve_baddie_collisions(
                 let block_rect = block.rect();
                 if baddie_rect.overlaps(&block_rect) {
                     let previous_baddie_right =
-                        baddie.position.x + baddie.size.x - baddie.velocity.x * get_frame_time();
+                        baddie.position.x + baddie.size.x - baddie.velocity.x * dt;
                     let previous_baddie_left =
-                        baddie.position.x - baddie.velocity.x * get_frame_time();
+                        baddie.position.x - baddie.velocity.x * dt;
 
                     // Collision from the left.
                     if previous_baddie_right <= block_rect.left()
@@ -300,6 +302,7 @@ pub fn resolve_cube_collisions(
     ground: &Rect,
     left_wall: &Rect,
     right_wall: &Rect,
+    dt: f32,
 ) {
     item.on_ground = false;
     let item_rect = item.rect();
@@ -328,7 +331,7 @@ pub fn resolve_cube_collisions(
         if item_rect.overlaps(surface) {
             if item.velocity.y >= 0. {
                 let previous_item_bottom =
-                    item.position.y + item.size.y - item.velocity.y * get_frame_time();
+                    item.position.y + item.size.y - item.velocity.y * dt;
                 if previous_item_bottom <= surface.y {
                     // Collision from above
                     if let CubeState::Thrown = item.state {
@@ -367,6 +370,7 @@ pub fn resolve_block_collisions(
     ground: &Rect,
     left_wall: &Rect,
     right_wall: &Rect,
+    dt: f32,
 ) {
     block.on_ground = false;
     let block_rect = block.rect();
@@ -395,7 +399,7 @@ pub fn resolve_block_collisions(
         for surface in &colliders {
             if block.rect().overlaps(surface) {
                 let previous_block_bottom =
-                    block.position.y + block.size.y - block.velocity.y * get_frame_time();
+                    block.position.y + block.size.y - block.velocity.y * dt;
                 if previous_block_bottom <= surface.y {
                     block.position.y = surface.y - block.size.y;
                     block.velocity = Vec2::ZERO;
@@ -404,5 +408,59 @@ pub fn resolve_block_collisions(
                 }
             }
         }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A falling player lands and stays on a one-way platform, frame after
+    /// frame (gravity keeps pushing, resolution keeps snapping).
+    #[test]
+    fn player_stays_on_platform() {
+        let platform = Rect::new(0., 300., 200., 20.);
+        let ground = Rect::new(0., 700., 1000., 50.);
+        let walls = (
+            Rect::new(-50., 0., 50., 1000.),
+            Rect::new(1000., 0., 50., 1000.),
+        );
+        let ceiling = Rect::new(0., -50., 1000., 50.);
+        let mut player = Player::new(vec2(50., 200.));
+        // Fall onto the platform (~0.5 s of free fall, then several frames).
+        for _ in 0..60 {
+            player.velocity.y += 1000. * (1. / 60.);
+            player.position += player.velocity * (1. / 60.);
+            resolve_player_collisions(
+                &mut player,
+                &[platform],
+                &[],
+                &[],
+                &ground,
+                &walls.0,
+                &walls.1,
+                &ceiling,
+                1. / 60.,
+            );
+        }
+        assert!(player.on_ground);
+        assert!((player.position.y + player.size.y - platform.y).abs() < 1.0);
+        // Keep standing: a few more frames must not sink or bounce.
+        for _ in 0..30 {
+            player.velocity.y += 1000. * (1. / 60.);
+            player.position += player.velocity * (1. / 60.);
+            resolve_player_collisions(
+                &mut player,
+                &[platform],
+                &[],
+                &[],
+                &ground,
+                &walls.0,
+                &walls.1,
+                &ceiling,
+                1. / 60.,
+            );
+        }
+        assert!(player.on_ground);
+        assert!((player.position.y + player.size.y - platform.y).abs() < 1.0);
     }
 }
