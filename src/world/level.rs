@@ -193,7 +193,11 @@ impl Level {
         // Platforms: the grass cap strip stretched over the platform rect
         // (visible grass at the collision top, feet stand on it).
         for platform in &self.platforms {
-            assets.draw_tile_stretch(crate::render::assets::TILE_GRASS_CAP, *platform);
+            assets.draw_tile_stretch(
+                crate::render::assets::TILE_GRASS_CAP,
+                *platform,
+                WHITE,
+            );
         }
 
         // Draw blocks

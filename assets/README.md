@@ -19,7 +19,8 @@ Used by `src/render/assets.rs`:
   (8 frames 30×40), `Player_jump.png` (1 frame): player animation;
 - `pack/Tileset/Tileset.png` (32×32 cells): dirt fill (ground), grass cap
   strip (top of ground, platforms — the cap cell is a 7-row band, its top
-  25 rows are transparent), dirt (ceiling), stone (walls);
+  25 rows are transparent), dirt (ceiling), stone (walls), orange speckled
+  tile cell (7, 5) (movable blocks);
 - `pack/Background/Background.png` (160×480): screen-space background
   strip, tiled horizontally, drawn at `BACKGROUND_SCALE`× (currently 1× —
   the 2× experiment was reverted by the game-dev).

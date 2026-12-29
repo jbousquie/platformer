@@ -49,6 +49,9 @@ pub const TILESET_CELL: u32 = 32;
 /// strip on top of dirt so the visible grass aligns with the collision top
 /// (feet stand on the grass, not float above it).
 pub const TILE_GRASS_CAP: (i32, i32, i32, i32) = (32, 57, 32, 7);
+/// Orange speckled tile, tileset cell (7, 5) — the orange half of the door:
+/// texture of the movable blocks (game-dev decision).
+pub const TILE_BLOCK: (i32, i32, i32, i32) = (7 * 32, 5 * 32, 32, 32);
 /// Plain dirt tile, tileset cell (col, row).
 pub const TILE_DIRT: (i32, i32) = (0, 2);
 /// Stone tile, tileset cell (col, row).
@@ -140,13 +143,19 @@ impl Assets {
     }
 
     /// Stretches one source rectangle of the tileset over `rect` (single
-    /// draw; used for the grass cap strip over a platform).
-    pub fn draw_tile_stretch(&self, src: (i32, i32, i32, i32), rect: Rect) {
+    /// draw; used for the grass cap strip over a platform and the block
+    /// texture). `tint` multiplies the texture color.
+    pub fn draw_tile_stretch(
+        &self,
+        src: (i32, i32, i32, i32),
+        rect: Rect,
+        tint: Color,
+    ) {
         draw_texture_ex(
             &self.tileset,
             rect.x,
             rect.y,
-            WHITE,
+            tint,
             DrawTextureParams {
                 dest_size: Some(vec2(rect.w, rect.h)),
                 source: Some(Rect::new(

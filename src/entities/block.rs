@@ -47,19 +47,19 @@ impl Block {
         }
     }
 
-    /// Draws the block on the screen.
+    /// Draws the block in the world, textured with the orange speckled
+    /// tile (game-dev decision); tinted yellow while hooked so the state
+    /// stays readable.
     pub fn draw(&self) {
-        let color = if self.state == BlockState::Hooked {
+        let tint = if self.state == BlockState::Hooked {
             YELLOW
         } else {
-            ORANGE
+            WHITE
         };
-        draw_rectangle(
-            self.position.x,
-            self.position.y,
-            self.size.x,
-            self.size.y,
-            color,
+        crate::render::assets::assets().draw_tile_stretch(
+            crate::render::assets::TILE_BLOCK,
+            self.rect(),
+            tint,
         );
     }
 }
