@@ -31,6 +31,7 @@ bilan technique (`docs/tech/`) et sa page utilisateur (`docs/user/`, français)
 | M9 | Retour à la calibration d'origine (niveaux ~4 écrans, grille par cellules, densité) + organisation `assets/` pour les futurs assets d'art | ✅ fait |
 | M10 | Revert gameplay : caméra/physique/couleurs/niveaux d'origine (undo M8-M9 gameplay), menu et files conservés | ✅ fait |
 | M11 | Branchement des assets `assets/pack/` (joueur, tileset, fond) avec ratios préservés | ✅ fait |
+| M12 | ESC/gamepad → menu pendant un niveau, décor du fond ×2, correctif plate-forme invisible | ✅ fait |
 
 ## Bilan M2 — Porte et niveaux
 
@@ -196,6 +197,22 @@ Revert du gameplay vers le code calibré d'origine (`caa2eb1`) :
   développeur, `assets/mellow/` reste réservé.
 - Tests : ajustement de rectangle (ratio + centrage) et grilles de frames
   vs tailles des sheets — 15 tests au total.
+
+## Bilan M12 — Retour menu, décor agrandi, plate-forme
+
+- Pendant un niveau, `Échap` (ou l'équivalent manette : `B` Xbox / cercle PS /
+  `B` Switch / `Select`, via `gilrs` pollé une fois par frame —
+  [src/core/gamepad.rs](../../src/core/gamepad.rs)) abandonne la partie et
+  revient au menu titre.
+- Décor du fond agrandi ×2 sur X et Y (`BACKGROUND_SCALE` dans
+  [src/render/assets.rs](../../src/render/assets.rs)) : montagnes deux fois
+  plus hautes et plus larges, centré sur la bande des montagnes.
+- Correctif plate-forme invisible : `TILE_GRASS_CAP` pointait sur une région
+  vide du tileset (rangée 0) ; la bande d'herbe vit en (32, 57, 32, 7). Les
+  plate-formes se dessinent à nouveau — le joueur ne « flotte » plus sur un
+  rectangle invisible ; couronne d'herbe du sol alignée sur le haut de
+  collision.
+- Tests : 15.
 
 ## Jalons suivants (non planifiés)
 

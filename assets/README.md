@@ -21,13 +21,16 @@ Used by `src/render/assets.rs`:
   strip (top of ground, platforms — the cap cell is a 7-row band, its top
   25 rows are transparent), dirt (ceiling), stone (walls);
 - `pack/Background/Background.png` (160×480): screen-space background
-  strip, tiled horizontally.
+  strip, tiled horizontally, drawn **2× magnified on both axes**
+  (`BACKGROUND_SCALE` — game-dev decision: bigger mountains).
 
-The player sprite is drawn **2× taller than wide** (height = the rectangle
-height, width = half), centered and standing on the rectangle's bottom edge
-(game-dev decision); the frame's trimmed content bbox (measured on the
-sheet) is stretched into that box. Physics dimensions are untouched. Frame grids and trims live in `src/render/assets.rs` (constants
-`PLAYER_IDLE`, `PLAYER_RUN`, `PLAYER_JUMP`, `*_TRIM`, `TILE_*`).
+The player sprite is drawn **2× its rectangle** (50×100 world, 1:2 ratio),
+bottom-anchored on the rectangle's bottom edge (game-dev decision: the
+knight dominates the baddies); the hitbox stays the original 50×50. The
+frame's trimmed content bbox (measured on the sheet) is stretched into that
+box. Frame grids and trims live in `src/render/assets.rs` (constants
+`PLAYER_IDLE`, `PLAYER_RUN`, `PLAYER_JUMP`, `*_TRIM`, `TILE_*`,
+`BACKGROUND_SCALE`).
 
 ## `mellow/` — reserved
 

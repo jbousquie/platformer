@@ -6,4 +6,5 @@
 pub mod constants;
 pub mod controls;
 pub mod game;
+pub mod gamepad;
 pub mod states;

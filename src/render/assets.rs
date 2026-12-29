@@ -53,6 +53,10 @@ pub const TILE_GRASS_CAP: (i32, i32, i32, i32) = (32, 57, 32, 7);
 pub const TILE_DIRT: (i32, i32) = (0, 2);
 /// Stone tile, tileset cell (col, row).
 pub const TILE_STONE: (i32, i32) = (5, 2);
+/// Background decor magnification (game-dev decision: the far scenery —
+/// mountains included — is drawn twice as tall and twice as wide as the
+/// screen-height fit).
+pub const BACKGROUND_SCALE: f32 = 2.0;
 
 /// The loaded art assets, built on first use.
 pub struct Assets {
@@ -192,21 +196,25 @@ impl Assets {
     }
 
     /// Draws the background strip across the whole screen (screen space),
-    /// uniformly scaled to the screen height and tiled horizontally.
+    /// magnified by [`BACKGROUND_SCALE`] on both axes and tiled
+    /// horizontally. Vertically centred on the mountain band: the top half
+    /// of the (now twice-taller) strip is cropped above the screen, the
+    /// dark band fills behind the gameplay down to the bottom edge.
     pub fn draw_background(&self) {
         let sw = screen_width();
         let sh = screen_height();
-        let scale = sh / 480.;
+        let scale = (sh / 480.) * BACKGROUND_SCALE;
         let cell_w = 160. * scale;
+        let y0 = -sh / 2.0;
         let mut x = 0.;
         while x < sw {
             draw_texture_ex(
                 &self.background,
                 x,
-                0.,
+                y0,
                 WHITE,
                 DrawTextureParams {
-                    dest_size: Some(vec2(cell_w, sh)),
+                    dest_size: Some(vec2(cell_w, 480. * scale)),
                     ..Default::default()
                 },
             );

@@ -22,6 +22,12 @@ stale_after: 2027-12-29
 | Sauter | `↑` |
 | Attraper / lâcher / lancer | `Espace` |
 
+## Pendant un niveau
+
+| Action | Touche / manette |
+|---|---|
+| Retour au menu (la partie en cours est abandonnée) | `Échap` ou manette `B` / `Select` |
+
 ## Le menu
 
 Le jeu démarre sur un **menu titre** :
@@ -66,5 +72,6 @@ cargo run
   s'il n'y en a pas à portée, il attrape un **bloc**. On ne transporte qu'un
   seul objet à la fois.
 - On ne peut pas attraper un bloc **sur lequel on se tient**.
-- Pas de manette ; le remapping couvre les quatre actions de jeu uniquement.
+- Manette : seul le bouton « back » (`B` / `Select`) est câblé (équivalent
+  `Échap`) ; le remapping ne couvre que les quatre actions de jeu au clavier.
 - La vitesse est identique vers la gauche et vers la droite ; pas d'accélération.

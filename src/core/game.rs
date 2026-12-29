@@ -87,14 +87,23 @@ impl Game {
 
         loop {
             let dt = get_frame_time();
+            // Poll the gamepad once per frame in every state (the back
+            // button is the ESC equivalent); drains stale presses.
+            let gamepad_back = crate::core::gamepad::poll();
 
             match self.gamestate {
                 GameState::Menu => {
                     crate::ui::menu::run_menu(self);
                 }
                 GameState::Playing => {
-                    self.update_playing(dt);
-                    self.draw_playing();
+                    // ESC (or the gamepad back button) abandons the level
+                    // and returns to the menu (game-dev request).
+                    if is_key_pressed(KeyCode::Escape) || gamepad_back {
+                        self.go_to_menu();
+                    } else {
+                        self.update_playing(dt);
+                        self.draw_playing();
+                    }
                 }
                 GameState::GameOver => {
                     crate::ui::game_over::run_game_over(self, dt);
