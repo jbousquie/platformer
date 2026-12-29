@@ -213,7 +213,15 @@ Revert du gameplay vers le code calibré d'origine (`caa2eb1`) :
   plate-formes se dessinent à nouveau — le joueur ne « flotte » plus sur un
   rectangle invisible ; couronne d'herbe du sol alignée sur le haut de
   collision.
-- Tests : 15.
+- Blocs mobiles texturés (tuile orangée cellule (7,5)) ; les 7 premières
+  rangées de la cellule étant transparentes, la source est recadrée en
+  (224, 167, 32, 25) pour que la texture remplisse tout le rectangle 60×60
+  (dimensions conservées).
+- Correctif « blocs qui traversent les plate-formes » : la collision un-voie
+  des blocs devient balayée (bottom précédent au-dessus du haut de surface,
+  bottom courant en dessous), donc une chute rapide ne tunnelise plus une
+  plate-forme de 20 px.
+- Tests : 16 (dont `fast_falling_block_lands_on_platform`).
 
 ## Jalons suivants (non planifiés)
 

@@ -50,8 +50,10 @@ pub const TILESET_CELL: u32 = 32;
 /// (feet stand on the grass, not float above it).
 pub const TILE_GRASS_CAP: (i32, i32, i32, i32) = (32, 57, 32, 7);
 /// Orange speckled tile, tileset cell (7, 5) — the orange half of the door:
-/// texture of the movable blocks (game-dev decision).
-pub const TILE_BLOCK: (i32, i32, i32, i32) = (7 * 32, 5 * 32, 32, 32);
+/// texture of the movable blocks (game-dev decision). The cell's top 7 rows
+/// are transparent; the source rect crops them out so the drawn texture
+/// fills the block rect edge to edge (block dimensions stay 60×60).
+pub const TILE_BLOCK: (i32, i32, i32, i32) = (7 * 32, 5 * 32 + 7, 32, 25);
 /// Plain dirt tile, tileset cell (col, row).
 pub const TILE_DIRT: (i32, i32) = (0, 2);
 /// Stone tile, tileset cell (col, row).

@@ -394,18 +394,24 @@ pub fn resolve_block_collisions(
         }
     }
 
-    // Block vs. Surfaces (Ground, Platforms, other Blocks)
+    // Block vs. Surfaces (Ground, Platforms, other Blocks). One-way from
+    // above, swept: the bottom must have been above the surface top last
+    // frame and be at/below it now, so a fast fall cannot tunnel through a
+    // thin platform (game-dev report: blocks landing "through" platforms).
     if block.velocity.y >= 0. {
+        let current_bottom = block.position.y + block.size.y;
+        let previous_block_bottom = current_bottom - block.velocity.y * dt;
         for surface in &colliders {
-            if block.rect().overlaps(surface) {
-                let previous_block_bottom =
-                    block.position.y + block.size.y - block.velocity.y * dt;
-                if previous_block_bottom <= surface.y {
-                    block.position.y = surface.y - block.size.y;
-                    block.velocity = Vec2::ZERO;
-                    block.on_ground = true;
-                    return;
-                }
+            let horizontally_on =
+                block.position.x < surface.right() && block.rect().right() > surface.x;
+            if horizontally_on
+                && previous_block_bottom <= surface.y
+                && current_bottom >= surface.y
+            {
+                block.position.y = surface.y - block.size.y;
+                block.velocity = Vec2::ZERO;
+                block.on_ground = true;
+                return;
             }
         }
     }
@@ -462,5 +468,36 @@ mod tests {
         }
         assert!(player.on_ground);
         assert!((player.position.y + player.size.y - platform.y).abs() < 1.0);
+    }
+
+    /// A block in a fast fall (more than the platform thickness per frame)
+    /// lands on a thin one-way platform instead of tunnelling through it.
+    #[test]
+    fn fast_falling_block_lands_on_platform() {
+        let platform = Rect::new(0., 300., 200., 20.);
+        let ground = Rect::new(0., 900., 1000., 50.);
+        let walls = (
+            Rect::new(-50., 0., 50., 2000.),
+            Rect::new(1000., 0., 50., 2000.),
+        );
+        // Start 700 px above the platform: the fall reaches ~1180 px/s,
+        // i.e. ~20 px per frame — the old overlap check tunneled there.
+        let mut block = Block::new(vec2(50., 300. - 60. - 700.));
+        for _ in 0..120 {
+            block.velocity.y += 1000. * (1. / 60.);
+            block.position += block.velocity * (1. / 60.);
+            resolve_block_collisions(
+                &mut block,
+                &[platform],
+                &[],
+                &[],
+                &ground,
+                &walls.0,
+                &walls.1,
+                1. / 60.,
+            );
+        }
+        assert!(block.on_ground);
+        assert!((block.position.y + block.size.y - platform.y).abs() < 1.0);
     }
 }
