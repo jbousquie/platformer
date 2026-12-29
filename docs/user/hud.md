@@ -19,7 +19,7 @@ En haut de l'écran, pendant la partie :
 
 | Élément | Exemple | Signification |
 |---|---|---|
-| Niveau | `Level 1` | Nom du niveau en cours (3 niveaux) |
+| Niveau | `1. Meadow` | Nom du niveau en cours (6 niveaux) |
 | Keys | `Keys: 2/4` | Clés collectées / clés totales du niveau |
 | Score | `Score: 350` | Score réel : clé +100, baddie +50, niveau +500 |
 | Lives | `Lives: 2` | Vies restantes (3 au départ) |

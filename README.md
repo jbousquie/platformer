@@ -8,14 +8,18 @@ at you.
 
 ## How to Play
 
--   **Move Left/Right**: Use the Left and Right arrow keys.
--   **Jump**: Press the Up arrow key.
--   **Grab/Throw**: Press `SPACE` to grab a nearby explosive cube or block.
-    Press `SPACE` again to throw the cube or release the block. Blocks cannot
-    be thrown.
+-   **Menu**: the game starts on a title menu — `Play`, `Options` (rebind the
+    four actions, toggle fullscreen, restore defaults), `Quit`.
+-   **Move Left/Right**: Left and Right arrow keys (rebindable).
+-   **Jump**: Up arrow key (rebindable).
+-   **Grab/Throw**: `SPACE` (rebindable) to grab a nearby explosive cube or
+    block. Press it again to throw the cube or release the block. Blocks
+    cannot be thrown.
 -   **Objective**: collect all keys — the exit door then appears — and reach
-    it to go to the next level. The game has 3 levels; you have 3 lives, and
-    you score points for keys, baddie kills and level completions.
+    it to go to the next level. The game has **6 levels** (data files in
+    `assets/levels/`, built on a tilemap); you have 3 lives, and you score
+    points for keys, baddie kills and level completions. On Game Over,
+    `ENTER` replays and `ESC` returns to the menu.
 
 ## Documentation
 

@@ -34,12 +34,14 @@ inoffensifs.
 
 ## Game Over
 
-- Quand la **dernière vie** est perdue : écran « GAME OVER » avec le score
-  final.
-- Appuyez sur `Entrée` : **toute la partie redémarre** — niveau 1 regénéré,
-  score et vies remis à zéro.
-- Terminer le **3e niveau** affiche « YOU WIN! » avec le score final ;
-  `Entrée` relance une partie complète.
+- Quand la **dernière vie** est perdue : écran « GAME OVER » **animé** — une
+  explosion de pixels au lieu de la mort, l'écran tremble, puis le titre
+  « slam » arrive avec le score final.
+- Appuyez sur `Entrée` : **toute la partie redémarre** — niveau 1, score et
+  vies remis à zéro.
+- Appuyez sur `Échap` : retour au **menu titre** (la partie est abandonnée).
+- Terminer le **6e niveau** affiche « YOU WIN! » avec le score final ;
+  `Entrée` relance une partie complète, `Échap` retourne au menu.
 
 ## Exemple d'utilisation
 
@@ -57,5 +59,5 @@ cargo run
 
 - Pas de point de contrôle intermédiaire : le respawn se fait toujours au
   point d'apparition du niveau.
-- Pas d'animation de mort : transition immédiate vers le respawn ou l'écran
-  Game Over.
+- L'animation de mort (explosion de pixels) se joue une fois, à l'écran de
+  Game Over ; pendant la partie, une mort simple est instantanée (respawn).

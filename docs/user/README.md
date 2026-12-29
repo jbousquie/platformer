@@ -18,12 +18,12 @@ page se suffit à elle-même.
 
 | Page | Sujet |
 |---|---|
-| [controls.md](controls.md) | Touches : déplacement, saut, interaction, menu |
+| [controls.md](controls.md) | Touches, menu titre et remapping |
 | [keys-and-door.md](keys-and-door.md) | Objectif du niveau : clés puis porte |
 | [blocks.md](blocks.md) | Blocs : déplacer la géométrie du niveau |
 | [explosive-cubes.md](explosive-cubes.md) | Cubes explosifs : états, lancer, léthalité |
 | [baddies.md](baddies.md) | Ennemis : comportement, élimination |
 | [hud.md](hud.md) | Interface : clés, score, vies |
-| [game-over.md](game-over.md) | Mort, Game Over, redémarrage |
+| [game-over.md](game-over.md) | Mort, Game Over animé, retour au menu |
 
-Démarrage rapide : `cargo run`, puis `Entrée` pour jouer.
+Démarrage rapide : `cargo run`, puis `Play` dans le menu.

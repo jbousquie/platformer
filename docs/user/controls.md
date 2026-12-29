@@ -1,8 +1,8 @@
 ---
 type: User
 title: Contrôles
-description: Les touches de jeu et leur comportement en partie.
-tags: [user, controls, keyboard]
+description: Les touches de jeu, le menu et le remapping des touches.
+tags: [user, controls, keyboard, menu]
 sources: [tech/game-principles.md]
 actor: automation/opencode
 generated: true
@@ -13,7 +13,7 @@ stale_after: 2027-12-29
 
 # Contrôles
 
-## Touches
+## Touches par défaut
 
 | Action | Touche |
 |---|---|
@@ -21,17 +21,38 @@ stale_after: 2027-12-29
 | Aller à droite | `→` |
 | Sauter | `↑` |
 | Attraper / lâcher / lancer | `Espace` |
-| Démarrer / rejouer | `Entrée` |
+
+## Le menu
+
+Le jeu démarre sur un **menu titre** :
+
+| Entrée | Effet |
+|---|---|
+| `Play` | Démarre une partie (niveau 1) |
+| `Options` | Paramètres : touches, plein écran |
+| `Quit` | Quitte le jeu |
+
+Navigation : `↑` / `↓` pour se déplacer, `Entrée` pour valider, `Échap`
+pour reculer (ou quitter depuis le menu principal).
+
+## Changer les touches (Options)
+
+1. Menu → `Options`.
+2. Sélectionnez une action (« Move left », « Move right », « Jump »,
+   « Interact »), validez avec `Entrée`.
+3. Appuyez sur la touche désirée (`Échap` annule).
+4. « Restore default controls » remet les touches d'origine ;
+   « Fullscreen » alterne le plein écran.
+
+Les choix sont conservés pendant la session (pas de sauvegarde sur disque).
 
 ## Exemple d'utilisation
-
-Lancez le jeu, puis :
 
 ```bash
 cargo run
 ```
 
-1. Sur l'écran titre, appuyez sur `Entrée` → le niveau démarre.
+1. Menu → `Play` : le niveau 1 démarre.
 2. Maintenez `→` pour courir à droite, appuyez brièvement sur `↑` pour sauter
    par-dessus un cube.
 3. Placez-vous contre un bloc, appuyez sur `Espace` : le bloc est accroché à
@@ -41,8 +62,9 @@ cargo run
 ## Limites
 
 - Le saut ne fonctionne **que lorsqu'on est au sol** ; pas de double saut.
-- `Espace` attrape en priorité un **cube explosif** ; s'il n'y en a pas à
-  portée, il attrape un **bloc**. On ne transporte qu'un seul objet à la fois.
+- `Espace` (ou sa touche re-mappée) attrape en priorité un **cube explosif** ;
+  s'il n'y en a pas à portée, il attrape un **bloc**. On ne transporte qu'un
+  seul objet à la fois.
 - On ne peut pas attraper un bloc **sur lequel on se tient**.
-- Pas de manette, pas de remapping des touches.
+- Pas de manette ; le remapping couvre les quatre actions de jeu uniquement.
 - La vitesse est identique vers la gauche et vers la droite ; pas d'accélération.

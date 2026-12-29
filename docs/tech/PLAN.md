@@ -25,6 +25,9 @@ bilan technique (`docs/tech/`) et sa page utilisateur (`docs/user/`, français)
 | M3 | Score et vies réels (HUD) | ✅ fait |
 | M4 | Refactor architecture code (voir ARCHITECTURE.md §Évaluation) | ✅ fait |
 | M5 | Tests des primitives (collecte, léthalités, collisions) | ✅ fait |
+| M6 | Niveaux data-driven : fichiers RON dans `assets/levels/`, tilemap, collision tuiles, correctif caméra | ✅ fait |
+| M7 | Menu + options (remapping, fullscreen), Game Over animé (ESC → menu), 6 niveaux | ✅ fait |
+| M8 | Rendu 16 bits : spritesheets procéduraux, palette fixe, tuiles dessinées | à faire |
 
 ## Bilan M2 — Porte et niveaux
 
@@ -70,8 +73,41 @@ coordonné code + docs + tests dans la même modification (règles 5 et 7).
 - niveau : tailles dérivées du registre, porte armée seulement si plus de
   clé, porte posée au sol dans les bornes.
 
+## Bilan M6 — Niveaux data-driven et tilemap
+
+- Les niveaux ne sont plus du code : chaque niveau est un fichier RON dans
+  `assets/levels/` (tri par nom = ordre de progression), parsé par
+  `load_levels` ([src/world/level_defs.rs](../../src/world/level_defs.rs)).
+  La même logique de niveau sert à tous les niveaux : la donnée varie.
+- Format d'un fichier : `name`, `tiles` (une chaîne par rangée, une tuile par
+  caractère : `.` vide, `#` sol, `=` plate-forme un-voie, `B` bloc mobile),
+  `player_spawn`, `door`, `entities` (clés, cubes, blocs, baddies).
+- Tilemap ([src/world/tilemap.rs](../../src/world/tilemap.rs)) : `Tile` +
+  `TileMap::resolve_body` (AABB contre la grille, axe par axe) remplace les
+  `Rect` de plateformes/sol/murs ; la physique consomme la grille
+  ([src/systems/physics.rs](../../src/systems/physics.rs)). Structure prête
+  pour un vrai renderer de tilemap.
+- Correctif caméra : le zoom passait de `1/rect` à `2/rect`
+  (`Camera2D::from_display_rect` en macroquad) — les bandes noires à gauche
+  du niveau disparaissent.
+- Tests : 18 au total (tilemap : atterrissage, plate-forme un-voie, mur,
+  plafond, hors-bornes ; niveau : grille, blocs `B`, spawn, porte ; loader :
+  les 6 fichiers livrés se chargent, fragment RON inline).
+
+## Bilan M7 — Menu, options, Game Over animé
+
+- Menu titre (`ui/menu.rs`) : Play / Options / Quit ; Options : remapping des
+  quatre actions (`ControlScheme` passé au joueur chaque frame), restauration
+  des défauts, fullscreen. Navigation flèches, ENTER valide, ESC recule.
+- Game Over animé (`ui/game_over.rs`) : explosion de pixels à la position de
+  mort, screen shake, titre « slam » ; ENTER rejoue, **ESC retourne au menu**.
+  Victoire : ESC retourne au menu aussi.
+- 6 niveaux livrés (`assets/levels/01..06.ron`) : Meadow, Quarry, Caverns,
+  Skybridge, Fortress, Gauntlet — tailles, reliefs et peuplements croissants.
+
 ## Jalons suivants (non planifiés)
 
-- Contenu supplémentaire : nouveaux `LevelDef`, mécaniques d'armes, etc.
-- Améliorations possibles : points de contrôle, remapping des touches,
-  sauvegarde du meilleur score.
+- M8 : rendu 16 bits (spritesheets animés joueur/baddie/cube, palette de
+  couleurs fixe, tuiles dessinées en pixel art).
+- Contenu supplémentaire : nouveaux fichiers de niveau, mécaniques d'armes.
+- Améliorations possibles : points de contrôle, sauvegarde du meilleur score.

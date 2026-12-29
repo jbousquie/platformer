@@ -25,10 +25,25 @@ moving blocks. Small explosive cubes can be used as weapons by the player
 
 ## Levels
 
-The game has a registry of levels (see
-[src/world/level_defs.rs](../../src/world/level_defs.rs)): each level is a
-data entry (size in screen cells, cube/block/baddie counts), and levels are
-played in order. There are currently **3 levels**.
+Levels are **data files**, not code: each level is a RON file stored in
+`assets/levels/` (loaded in filename order at startup — see
+[src/world/level_defs.rs](../../src/world/level_defs.rs)). A level file
+describes a **tilemap** (one character per tile: `.` empty, `#` solid ground,
+`=` one-way platform, `B` movable block) plus entity spawns (`Key`, `Cube`,
+`Block`, `Baddie`), the player spawn cell and the door cell. Adding a level
+means dropping a new file in that directory. There are currently **6 levels**.
+
+## Menu and options
+
+The game starts on a title **menu** (Play / Options / Quit):
+
+- **Options** rebinds the four player actions (move left, move right, jump,
+  interact), restores the default bindings, and toggles fullscreen. Bindings
+  live in `Game::controls` ([src/core/controls.rs](../../src/core/controls.rs))
+  and are passed to the player every frame.
+- Menu navigation: arrow keys, ENTER confirms, ESC goes back (or quits from
+  the main menu). The menu is also the landing point of the Game Over and
+  Victory screens (ESC).
 
 ## Level objective
 
@@ -43,7 +58,8 @@ played in order. There are currently **3 levels**.
 
 ## The player
 
-- Movement: left/right arrows, jump with the up arrow.
+- Movement: left/right, jump, interact — four actions with **user-configurable
+  key bindings** (default: arrows + `SPACE`), set from the menu's Options.
 - Interaction (`SPACE`):
   - empty-handed: grab an explosive cube (priority) or a block;
   - holding a cube: drop it or **throw** it;
@@ -57,15 +73,17 @@ played in order. There are currently **3 levels**.
 
 ## The level
 
-- Bounded map (ground, ceiling, left/right walls) plus fixed platforms; one
-  key per screen cell of the map.
-- **Keys**: collectibles scattered in the level (level 1 has 4, one per map
-  quadrant; later levels have more). The collected-keys counter is displayed
-  in the HUD.
-- **Door**: level exit; it **appears once every key has been collected** and
-  ends the level when the player reaches it.
+- Geometry is a **tilemap** ([src/world/tilemap.rs](../../src/world/tilemap.rs)):
+  solid ground tiles (`#`) collide on all sides, one-way platform tiles (`=`)
+  only catch bodies falling from above; out-of-bounds cells are solid, so
+  bodies never leave the map.
+- **Keys**: collectibles placed by the level file (a few per level). The
+  collected-keys counter is displayed in the HUD.
+- **Door**: level exit, placed by the level file; it **appears once every key
+  has been collected** and ends the level when the player reaches it.
 - Level geometry is **modifiable** by the player through blocks (build a
-  staircase, a bridge, a wall, etc.).
+  staircase, a bridge, a wall, etc.); movable blocks are authored as `B`
+  characters and spawned as entities.
 
 ## Blocks
 
@@ -113,7 +131,9 @@ colour, and the colour defines whether they are armed:
 - On death with lives remaining: one life is lost, the player respawns at the
   spawn point and is **invincible for 2 seconds** (the player sprite blinks);
   whatever the player was carrying is dropped where it died.
-- On the last death: **Game Over** screen; ENTER restarts the whole game.
+- On the last death: **Game Over** screen — animated (pixel burst at the death
+  position, title slam) — ENTER restarts the whole game, **ESC returns to the
+  menu**.
 - Score events:
   - collecting a key: **+100**;
   - eliminating a baddie (thrown-cube kill): **+50**;
@@ -142,7 +162,10 @@ colour, and the colour defines whether they are armed:
 | Red-cube lethality on contact (both camps) | ✅ implemented |
 | Baddies: AI, carry blocks/cubes, throw | ✅ implemented |
 | Door appearing after all keys | ✅ implemented |
-| Next-level transition + level registry (3 levels) | ✅ implemented |
+| Next-level transition + level files in `assets/levels/` (6 levels) | ✅ implemented |
+| Tilemap geometry (solid ground, one-way platforms) + tile collision | ✅ implemented |
+| Title menu with options (key rebinding, fullscreen) | ✅ implemented |
+| Animated Game Over screen (ESC → menu) | ✅ implemented |
 | Victory screen after the last level | ✅ implemented |
 | Real score (keys, baddies, levels) and lives with respawn | ✅ implemented |
 
@@ -154,8 +177,13 @@ colour, and the colour defines whether they are armed:
   `Level::keys`.
 - Door = `Door` ([src/entities/door.rs](../../src/entities/door.rs)); it is
   armed when `Level::keys` is empty (`Level::door_armed()`).
-- Level registry = `LEVEL_DEFS`
-  ([src/world/level_defs.rs](../../src/world/level_defs.rs)).
+- Level files = `assets/levels/*.ron`, parsed by
+  [src/world/level_defs.rs](../../src/world/level_defs.rs) (`load_levels`).
+- Tilemap = `TileMap` ([src/world/tilemap.rs](../../src/world/tilemap.rs));
+  body-vs-tile collision lives in `TileMap::resolve_body` (unit-tested).
+- Control scheme = `ControlScheme`
+  ([src/core/controls.rs](../../src/core/controls.rs)), rebound from the menu.
+- Menu = [src/ui/menu.rs](../../src/ui/menu.rs).
 - Death rules (baddie/cube contact, cube-vs-baddie resolution, door hit) live
   in [src/systems/lethality.rs](../../src/systems/lethality.rs) as pure,
   unit-tested functions.

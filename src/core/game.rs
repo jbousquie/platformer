@@ -1,28 +1,27 @@
 //! Game Module
 //!
 //! This module contains the main game loop, the global game state and the
-//! game flow: level transitions, respawn and scoring.
+//! game flow: menu, level transitions, respawn and scoring.
 
 use std::time::Instant;
 
-use ::rand::{rng, RngExt};
 use macroquad::prelude::*;
 
 use crate::core::constants::{
-    BACKGROUND_COLOR, BLOCK_OFFSET, GROUND_HEIGHT, HELD_BLOCK_OFFSET, PLAYER_SIZE,
-    PLAYER_SPAWN_X, SCORE_PER_BADDIE, SCORE_PER_KEY, SCORE_PER_LEVEL, START_LIVES,
+    BACKGROUND_COLOR, BLOCK_OFFSET, HELD_BLOCK_OFFSET, SCORE_PER_BADDIE, SCORE_PER_KEY,
+    SCORE_PER_LEVEL, START_LIVES, TILE_SIZE,
 };
+use crate::core::controls::ControlScheme;
 use crate::core::states::GameState;
 use crate::entities::baddie::Baddie;
 use crate::entities::block::BlockState;
 use crate::entities::cube::CubeState;
 use crate::entities::player::{HeldObject, Player};
 use crate::systems::{lethality, physics};
-use crate::ui::gui::HudInfo;
-use crate::ui::gui::Gui;
+use crate::ui::gui::{Gui, HudInfo};
 use crate::world::camera::Camera;
 use crate::world::level::Level;
-use crate::world::level_defs::LEVEL_DEFS;
+use crate::world::level_defs::{EntityKind, LevelDef, LEVEL_DIR, load_levels};
 
 /// Number of frames between two console FPS logs.
 const FPS_LOG_INTERVAL_FRAMES: u32 = 1000;
@@ -39,24 +38,42 @@ pub struct Game {
     pub score: u32,
     /// Remaining lives; reaching 0 triggers the game over screen.
     pub lives: u32,
-    /// Index of the current level in [`LEVEL_DEFS`].
+    /// Index of the current level in [`Game::levels`].
     pub level_index: usize,
+    /// All levels, loaded from [`LEVEL_DIR`] at startup (filename order).
+    pub levels: Vec<LevelDef>,
+    /// User-configurable key bindings.
+    pub controls: ControlScheme,
+    /// Persistent menu UI state (screen, selections, rebinding).
+    pub menu: crate::ui::menu::MenuUi,
+    /// Time spent on the current full-screen state (game over / victory),
+    /// in seconds; drives their animations. Reset on transition.
+    pub screen_time: f32,
+    /// World position of the player's last death (game over animation).
+    pub last_death_pos: Vec2,
 }
 
 impl Game {
-    /// Creates a new game instance: score and lives reset, first level loaded.
+    /// Creates a new game instance: loads the level files, resets score and
+    /// lives, builds the first level.
     pub fn new() -> Self {
+        let levels = load_levels(LEVEL_DIR);
         let mut game = Self {
-            gamestate: GameState::Intro,
+            gamestate: GameState::Menu,
             // Placeholder values, replaced by `build_current_level` below.
-            player: Player::new(vec2(PLAYER_SPAWN_X, 0.)),
-            level: Level::new(&LEVEL_DEFS[0]),
+            player: Player::new(Vec2::ZERO),
+            level: Level::new(&levels[0]),
             camera: Camera::new(0., 0.),
             baddies: Vec::new(),
             gui: Gui::new(),
             score: 0,
             lives: START_LIVES,
             level_index: 0,
+            levels,
+            controls: ControlScheme::default(),
+            menu: crate::ui::menu::MenuUi::default(),
+            screen_time: 0.,
+            last_death_pos: Vec2::ZERO,
         };
         game.build_current_level();
         game
@@ -71,18 +88,18 @@ impl Game {
             let dt = get_frame_time();
 
             match self.gamestate {
-                GameState::Intro => {
-                    crate::ui::intro::run_intro(self).await;
+                GameState::Menu => {
+                    crate::ui::menu::run_menu(self);
                 }
                 GameState::Playing => {
                     self.update_playing(dt);
                     self.draw_playing();
                 }
                 GameState::GameOver => {
-                    crate::ui::game_over::run_game_over(self).await;
+                    crate::ui::game_over::run_game_over(self, dt);
                 }
                 GameState::Victory => {
-                    crate::ui::victory::run_victory(self).await;
+                    crate::ui::victory::run_victory(self, dt);
                 }
             }
 
@@ -103,32 +120,50 @@ impl Game {
     /// Builds the runtime world (level, player, camera, baddies) for the
     /// current [`level_index`], keeping score and lives untouched.
     fn build_current_level(&mut self) {
-        let def = &LEVEL_DEFS[self.level_index];
+        let def = &self.levels[self.level_index];
         let level = Level::new(def);
-        let spawn = self.spawn_position_for(&level);
 
-        let mut baddies = Vec::new();
-        for _ in 0..def.baddie_count {
-            let x = rng().random_range(0.0..level.width);
-            let y = level.height / 2.0;
-            baddies.push(Baddie::new(vec2(x, y)));
-        }
+        // Baddies are owned by the game; their spawn cells come from the file.
+        let baddies: Vec<Baddie> = def
+            .entities
+            .iter()
+            .filter(|spawn| spawn.kind == EntityKind::Baddie)
+            .map(|spawn| {
+                Baddie::new(vec2(
+                    spawn.tile.0 as f32 * TILE_SIZE,
+                    spawn.tile.1 as f32 * TILE_SIZE,
+                ))
+            })
+            .collect();
 
-        self.level = level;
-        self.player = Player::new(spawn);
-        self.camera = Camera::new(self.level.width, self.level.height);
+        self.player = Player::new(level.player_spawn);
+        self.camera = Camera::new(level.width, level.height);
         self.baddies = baddies;
+        self.level = level;
     }
 
-    /// Spawn position of the player on a freshly built level.
-    fn spawn_position_for(&self, level: &Level) -> Vec2 {
-        vec2(PLAYER_SPAWN_X, level.height - GROUND_HEIGHT - PLAYER_SIZE)
+    /// Starts a fresh run (score, lives, first level) from the menu or after
+    /// a game over / victory. Keeps the level files and the controls.
+    pub fn restart_run(&mut self) {
+        self.score = 0;
+        self.lives = START_LIVES;
+        self.level_index = 0;
+        self.build_current_level();
+        self.gamestate = GameState::Playing;
+    }
+
+    /// Returns to the title menu (the current run is abandoned).
+    pub fn go_to_menu(&mut self) {
+        self.menu.screen = crate::ui::menu::MenuScreen::Main;
+        self.menu.remapping = None;
+        self.gamestate = GameState::Menu;
     }
 
     /// Advances to the next level, or to victory if the registry is exhausted.
     pub fn start_next_level(&mut self) {
         self.score += SCORE_PER_LEVEL;
-        if self.level_index + 1 >= LEVEL_DEFS.len() {
+        if self.level_index + 1 >= self.levels.len() {
+            self.screen_time = 0.;
             self.gamestate = GameState::Victory;
         } else {
             self.level_index += 1;
@@ -158,10 +193,12 @@ impl Game {
                 None => {}
             }
 
-            let spawn = self.spawn_position_for(&self.level);
-            self.player.respawn(spawn);
+            self.player.respawn(self.level.player_spawn);
         } else {
             self.lives = 0;
+            let rect = self.player.rect();
+            self.last_death_pos = vec2(rect.x + rect.w / 2., rect.y + rect.h / 2.);
+            self.screen_time = 0.;
             self.gamestate = GameState::GameOver;
         }
     }
@@ -190,62 +227,28 @@ impl Game {
 
     /// Handles the player's movement, interactions, and physics collisions.
     fn update_player_and_collisions(&mut self, dt: f32) {
-        self.player.update(dt);
+        self.player.update(dt, &self.controls);
         // Player interactions can modify cubes and blocks, so it needs mutable access.
         self.player
-            .process_interactions(&mut self.level.cubes, &mut self.level.blocks);
+            .process_interactions(&mut self.level.cubes, &mut self.level.blocks, &self.controls);
 
-        // --- Borrowing Strategy for Collision Detection ---
-        // To satisfy the borrow checker, we structure the update logic to avoid simultaneous
-        // mutable and immutable borrows of `self.level.blocks`.
-
-        // Destructure level components into immutable slices for collision checks that don't require mutation.
-        let (platforms, ground, left_wall, right_wall, ceiling) = (
-            self.level.platforms.as_slice(),
-            &self.level.ground,
-            &self.level.left_wall,
-            &self.level.right_wall,
-            &self.level.ceiling,
-        );
-
-        // Create an immutable borrow of blocks to pass to functions that only need to read block data.
-        let blocks = self.level.blocks.as_slice();
-
-        // Player collisions are resolved first, using the immutable block slice.
         physics::resolve_player_collisions(
             &mut self.player,
-            platforms,
-            &self.level.cubes,
-            blocks,
-            ground,
-            left_wall,
-            right_wall,
-            ceiling,
+            &self.level.tilemap,
+            &self.level.blocks,
         );
     }
 
-    /// Handles the updates and physics for all non-character objects in the world (cubes and blocks).
+    /// Handles the updates and physics for all non-character objects in the
+    /// world (cubes and blocks).
     fn update_world_objects(&mut self, dt: f32) {
-        // Destructure level components into immutable slices for collision checks that don't require mutation.
-        let (platforms, ground, left_wall, right_wall, _ceiling) = (
-            self.level.platforms.as_slice(),
-            &self.level.ground,
-            &self.level.left_wall,
-            &self.level.right_wall,
-            &self.level.ceiling,
-        );
-
-        // Create an immutable borrow of blocks to pass to functions that only need to read block data.
-        let blocks = self.level.blocks.as_slice();
-
-        // Update cubes, which also use the immutable block slice for collision checks.
+        // Update cubes: gravity and tilemap/block collisions, or follow the
+        // carrier while hooked.
         for (i, cube) in self.level.cubes.iter_mut().enumerate() {
             if cube.state != CubeState::Hooked {
                 if !cube.on_ground {
                     cube.update(dt);
-                    physics::resolve_cube_collisions(
-                        cube, platforms, blocks, ground, left_wall, right_wall,
-                    );
+                    physics::resolve_cube_collisions(cube, &self.level.tilemap, &self.level.blocks);
                 }
             } else {
                 let mut is_held = false;
@@ -271,12 +274,8 @@ impl Game {
         }
 
         // --- Handling Mutable Borrows for Block-on-Block Collisions ---
-        // The immutable borrow of `blocks` is no longer needed, so we can now create mutable borrows.
-        // To resolve collisions between blocks, we need to mutate a block while comparing it against
-        // other blocks. A standard `iter_mut` would violate the borrow checker (one mutable borrow
-        // and multiple immutable borrows at the same time).
-        // The solution is to use `split_at_mut`, which divides the slice into two mutable parts,
-        // allowing us to safely mutate the current block while accessing the others.
+        // `split_at_mut` divides the slice so the current block can be mutated
+        // while the other blocks are only read.
         for i in 0..self.level.blocks.len() {
             let (blocks_before, blocks_after_with_current) = self.level.blocks.split_at_mut(i);
             let (block_slice, blocks_after) = blocks_after_with_current.split_at_mut(1);
@@ -287,12 +286,9 @@ impl Game {
                     block.update(dt);
                     physics::resolve_block_collisions(
                         block,
-                        platforms,
-                        blocks_before, // All blocks before the current one
-                        blocks_after,  // All blocks after the current one
-                        ground,
-                        left_wall,
-                        right_wall,
+                        &self.level.tilemap,
+                        blocks_before,
+                        blocks_after,
                     );
                 }
             } else {
@@ -303,36 +299,21 @@ impl Game {
         }
     }
 
-    /// Handles baddie movement, interactions, and collisions, including their interactions with thrown cubes.
+    /// Handles baddie movement, interactions, and collisions, including their
+    /// interactions with thrown cubes.
     fn update_baddies_and_collisions(&mut self, dt: f32) {
-        // Destructure level components into immutable slices for collision checks that don't require mutation.
-        let (platforms, ground, left_wall, right_wall, ceiling) = (
-            self.level.platforms.as_slice(),
-            &self.level.ground,
-            &self.level.left_wall,
-            &self.level.right_wall,
-            &self.level.ceiling,
-        );
-
-        // --- Baddie Updates ---
-        // After all block mutations are done, we can safely create a new immutable borrow
-        // of the entire `blocks` slice to check for baddie collisions.
         for baddie in self.baddies.iter_mut() {
             baddie.update(dt);
             baddie.process_interactions(&mut self.level.cubes, self.player.position);
             physics::resolve_baddie_collisions(
                 baddie,
-                platforms,
+                &self.level.tilemap,
                 &mut self.level.blocks,
                 &mut self.level.cubes,
-                ground,
-                left_wall,
-                right_wall,
-                ceiling,
             );
         }
 
-        // Update block positions for baddies that are holding them
+        // Update block positions for baddies that are holding them.
         for baddie in &self.baddies {
             if let Some(block_id) = baddie.grabbed_block_id {
                 if let Some(block) = self.level.blocks.get_mut(block_id) {
@@ -434,7 +415,13 @@ impl Game {
                 self.camera.rect.x + self.camera.rect.w / 2.,
                 self.camera.rect.y + self.camera.rect.h / 2.,
             ),
-            zoom: vec2(1. / self.camera.rect.w, 1. / self.camera.rect.h),
+            // macroquad maps `rect` to the whole screen with a 2/rect zoom
+            // (see `Camera2D::from_display_rect`); 1/rect showed half the
+            // rect and left black bands outside the level.
+            zoom: vec2(
+                2. / self.camera.rect.w,
+                2. / self.camera.rect.h,
+            ),
             ..Default::default()
         });
 
@@ -453,7 +440,7 @@ impl Game {
             score: self.score,
             lives: self.lives,
             door_armed: self.level.door_armed(),
-            level_name: LEVEL_DEFS[self.level_index].name,
+            level_name: &self.levels[self.level_index].name,
         });
     }
 }

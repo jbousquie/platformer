@@ -5,12 +5,12 @@
 /// Represents the high-level game states.
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum GameState {
-    /// Title screen; ENTER starts the game.
-    Intro,
+    /// Title menu: start a run, configure controls, quit.
+    Menu,
     /// Active gameplay on the current level.
     Playing,
-    /// All lives lost; ENTER restarts the whole game.
+    /// All lives lost; animated screen, ENTER replays, ESC returns to menu.
     GameOver,
-    /// Last level completed; ENTER restarts the whole game.
+    /// Last level completed; ENTER replays, ESC returns to menu.
     Victory,
 }

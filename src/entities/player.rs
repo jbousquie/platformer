@@ -6,6 +6,7 @@ use crate::core::constants::{
     BLOCK_OFFSET, GRAVITY, INVINCIBILITY_DURATION, JUMP_FORCE, PLAYER_COLOR, PLAYER_SIZE,
     PLAYER_SPEED, CUBE_THROW_SPEED,
 };
+use crate::core::controls::ControlScheme;
 use crate::entities::block::{Block, BlockState};
 use crate::entities::cube::{Cube, CubeState};
 use macroquad::prelude::*;
@@ -73,26 +74,27 @@ impl Player {
         self.invincibility_timer = INVINCIBILITY_DURATION;
     }
 
-    /// Updates the player's state, including position, velocity, and state, based on input and physics.
-    pub fn update(&mut self, dt: f32) {
+    /// Updates the player's state, including position, velocity, and state,
+    /// based on the configured controls and physics.
+    pub fn update(&mut self, dt: f32, controls: &ControlScheme) {
         // Tick down the post-respawn invincibility window.
         self.invincibility_timer = (self.invincibility_timer - dt).max(0.0);
 
         // Apply gravity
         self.velocity.y += GRAVITY * dt;
 
-        // Handle input
-        if is_key_down(KeyCode::Right) {
+        // Handle input (user-configurable key bindings)
+        if is_key_down(controls.right) {
             self.velocity.x = PLAYER_SPEED;
             self.facing_right = true;
-        } else if is_key_down(KeyCode::Left) {
+        } else if is_key_down(controls.left) {
             self.velocity.x = -PLAYER_SPEED;
             self.facing_right = false;
         } else {
             self.velocity.x = 0.;
         }
 
-        if is_key_pressed(KeyCode::Up) && self.on_ground {
+        if is_key_pressed(controls.jump) && self.on_ground {
             self.velocity.y = -JUMP_FORCE;
             self.on_ground = false;
         }
@@ -131,9 +133,15 @@ impl Player {
         );
     }
 
-    /// Handles player interactions with cubes and blocks (grabbing, dropping, throwing).
-    pub fn process_interactions(&mut self, cubes: &mut [Cube], blocks: &mut [Block]) {
-        let space_pressed = is_key_pressed(KeyCode::Space);
+    /// Handles player interactions with cubes and blocks (grabbing, dropping,
+    /// throwing), using the configured interact key.
+    pub fn process_interactions(
+        &mut self,
+        cubes: &mut [Cube],
+        blocks: &mut [Block],
+        controls: &ControlScheme,
+    ) {
+        let space_pressed = is_key_pressed(controls.interact);
 
         match self.held_object {
             Some(HeldObject::Cube(idx)) => {
