@@ -22,10 +22,10 @@ Used by `src/render/assets.rs`:
 - `pack/Background/Background.png` (160×480): screen-space background
   strip, tiled horizontally.
 
-The player sprite is **stretched to fill its rectangle exactly** (game-dev
-decision: the character fills its old rectangle; physics dimensions are
-untouched): the frame's trimmed content bbox (measured on the sheet) is the
-source. Frame grids and trims live in `src/render/assets.rs` (constants
+The player sprite is drawn **2× taller than wide** (height = the rectangle
+height, width = half), centered and standing on the rectangle's bottom edge
+(game-dev decision); the frame's trimmed content bbox (measured on the
+sheet) is stretched into that box. Physics dimensions are untouched. Frame grids and trims live in `src/render/assets.rs` (constants
 `PLAYER_IDLE`, `PLAYER_RUN`, `PLAYER_JUMP`, `*_TRIM`, `TILE_*`).
 
 ## `mellow/` — reserved

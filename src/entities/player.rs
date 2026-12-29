@@ -124,17 +124,27 @@ impl Player {
         if self.invincible() && ((self.invincibility_timer * 10.0) as u32) % 2 == 1 {
             return;
         }
-        // Animated frames per state; the pack sprite's trimmed content is
-        // stretched to fill the player rectangle exactly (see render::assets).
+        // Animated frames per state. The sprite is drawn **2× taller than
+        // wide** (height = rectangle height, width = half), centered and
+        // standing on the rectangle's bottom edge — the game-dev decision
+        // for how the pack knight respects its rectangle; the trimmed
+        // content bbox is stretched into that box.
         let assets = crate::render::assets::assets();
         let rect = self.rect();
+        let sprite_w = rect.h / 2.;
+        let dest = Rect::new(
+            rect.x + (rect.w - sprite_w) / 2.,
+            rect.y,
+            sprite_w,
+            rect.h,
+        );
         let now = get_time() as f32;
         match self.state {
             PlayerState::Idle => assets.draw_strip_frame(
                 &assets.idle,
                 crate::render::assets::PLAYER_IDLE,
                 (now * 4.0) as usize,
-                rect,
+                dest,
                 !self.facing_right,
                 crate::render::assets::PLAYER_IDLE_TRIM
                     [(now * 4.0) as usize % crate::render::assets::PLAYER_IDLE.0],
@@ -143,7 +153,7 @@ impl Player {
                 &assets.run,
                 crate::render::assets::PLAYER_RUN,
                 (now * 10.0) as usize,
-                rect,
+                dest,
                 !self.facing_right,
                 crate::render::assets::PLAYER_RUN_TRIM
                     [(now * 10.0) as usize % crate::render::assets::PLAYER_RUN.0],
@@ -152,7 +162,7 @@ impl Player {
                 &assets.jump,
                 crate::render::assets::PLAYER_JUMP,
                 0,
-                rect,
+                dest,
                 !self.facing_right,
                 crate::render::assets::PLAYER_JUMP_TRIM,
             ),
