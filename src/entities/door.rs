@@ -3,7 +3,6 @@
 //! This module defines the level exit door. The door appears once all keys
 //! of the level have been collected; reaching it completes the level.
 
-use crate::core::constants::DOOR_COLOR;
 use macroquad::prelude::*;
 
 /// Represents the exit door of a level.
@@ -21,6 +20,11 @@ impl Door {
 
     /// Draws the door on the screen.
     pub fn draw(&self) {
-        draw_rectangle(self.rect.x, self.rect.y, self.rect.w, self.rect.h, DOOR_COLOR);
+        crate::render::sprites::atlas().draw(
+            "door",
+            vec2(self.rect.x, self.rect.y),
+            vec2(self.rect.w, self.rect.h),
+            false,
+        );
     }
 }

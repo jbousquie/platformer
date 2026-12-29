@@ -4,6 +4,7 @@
 
 mod core;
 mod entities;
+mod render;
 mod systems;
 mod ui;
 mod world;

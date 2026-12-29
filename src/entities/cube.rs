@@ -5,7 +5,7 @@
 //! armed + lethal on contact while thrown (red). It becomes blue again once
 //! it lands, ready to be used again.
 
-use crate::core::constants::{CUBE_HOOKED_COLOR, CUBE_IDLE_COLOR, CUBE_SIZE, CUBE_THROWN_COLOR, GRAVITY};
+use crate::core::constants::{CUBE_SIZE, GRAVITY};
 use macroquad::prelude::*;
 
 /// Represents the state of an explosive cube.
@@ -53,19 +53,13 @@ impl Cube {
         }
     }
 
-    /// Draws the cube on the screen.
+    /// Draws the cube on the screen (colour = state: blue / yellow / red).
     pub fn draw(&self) {
-        let color = match self.state {
-            CubeState::Idle => CUBE_IDLE_COLOR,
-            CubeState::Hooked => CUBE_HOOKED_COLOR,
-            CubeState::Thrown => CUBE_THROWN_COLOR,
+        let frame: String = match self.state {
+            CubeState::Idle => "cube_idle".to_string(),
+            CubeState::Hooked => "cube_hooked".to_string(),
+            CubeState::Thrown => crate::render::sprites::anim("cube_thrown", 2, 12.0),
         };
-        draw_rectangle(
-            self.position.x,
-            self.position.y,
-            self.size.x,
-            self.size.y,
-            color,
-        );
+        crate::render::sprites::atlas().draw(&frame, self.position, self.size, false);
     }
 }

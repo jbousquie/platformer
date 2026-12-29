@@ -47,6 +47,11 @@ src/
 │   │                       blocs) contre la tilemap et les entités
 │   └── lethality.rs        règles de mort en fonctions pures testables
 │                           (+ tests)
+├── render/                 le rendu 16 bits
+│   ├── palette.rs          palette maîtresse fixe : un caractère de pixel =
+│   │                       une couleur (le '.' est transparent)
+│   └── sprites.rs          spritesheet procédural : pixel art ASCII packé
+│                           dans une seule texture (filtrage Nearest)
 └── ui/                     l'interface
     ├── gui.rs              HUD (niveau, clés, score, vies, état de la porte)
     ├── menu.rs             menu titre + options (remapping, fullscreen)

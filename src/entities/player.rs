@@ -3,7 +3,7 @@
 //! This module defines the player's behavior and properties.
 
 use crate::core::constants::{
-    BLOCK_OFFSET, GRAVITY, INVINCIBILITY_DURATION, JUMP_FORCE, PLAYER_COLOR, PLAYER_SIZE,
+    BLOCK_OFFSET, GRAVITY, INVINCIBILITY_DURATION, JUMP_FORCE, PLAYER_SIZE,
     PLAYER_SPEED, CUBE_THROW_SPEED,
 };
 use crate::core::controls::ControlScheme;
@@ -124,12 +124,17 @@ impl Player {
         if self.invincible() && ((self.invincibility_timer * 10.0) as u32) % 2 == 1 {
             return;
         }
-        draw_rectangle(
-            self.position.x,
-            self.position.y,
-            self.size.x,
-            self.size.y,
-            PLAYER_COLOR,
+        let frame = match self.state {
+            PlayerState::Idle => crate::render::sprites::anim("player_idle", 2, 2.0),
+            PlayerState::Run => crate::render::sprites::anim("player_run", 2, 8.0),
+            PlayerState::Jump => "player_jump".to_string(),
+            PlayerState::Fall => "player_fall".to_string(),
+        };
+        crate::render::sprites::atlas().draw(
+            &frame,
+            self.position,
+            self.size,
+            !self.facing_right,
         );
     }
 

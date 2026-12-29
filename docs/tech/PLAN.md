@@ -27,7 +27,7 @@ bilan technique (`docs/tech/`) et sa page utilisateur (`docs/user/`, français)
 | M5 | Tests des primitives (collecte, léthalités, collisions) | ✅ fait |
 | M6 | Niveaux data-driven : fichiers RON dans `assets/levels/`, tilemap, collision tuiles, correctif caméra | ✅ fait |
 | M7 | Menu + options (remapping, fullscreen), Game Over animé (ESC → menu), 6 niveaux | ✅ fait |
-| M8 | Rendu 16 bits : spritesheets procéduraux, palette fixe, tuiles dessinées | à faire |
+| M8 | Rendu 16 bits : spritesheets procéduraux, palette fixe, tuiles dessinées | ✅ fait |
 
 ## Bilan M2 — Porte et niveaux
 
@@ -105,9 +105,23 @@ coordonné code + docs + tests dans la même modification (règles 5 et 7).
 - 6 niveaux livrés (`assets/levels/01..06.ron`) : Meadow, Quarry, Caverns,
   Skybridge, Fortress, Gauntlet — tailles, reliefs et peuplements croissants.
 
+## Bilan M8 — Rendu 16 bits
+
+- **Palette maîtresse fixe** ([src/render/palette.rs](../../src/render/palette.rs)) :
+  ~28 couleurs nommées par un caractère ; tout le pixel art du jeu en découle.
+- **Spritesheet procédural** ([src/render/sprites.rs](../../src/render/sprites.rs)) :
+  chaque sprite est une grille ASCII (joueur idle/run/jump/fall, baddie,
+  cubes bleu/jaune/rouge, clé, porte, bloc, tuiles sol/herbe/plate-forme) ;
+  packé au démarrage dans une seule texture, filtrage `Nearest`, miroir via
+  `flip_x`. Animations = cycles de frames sur l'horloge globale.
+- La tilemap dessine ses tuiles avec ce tileset (auto-tiling herbe/terre) ;
+  le ciel devient bleu.
+- Tests : la grille ASCII de chaque sprite doit être rectangulaire et les
+  noms de frames uniques (`render::sprites::tests`) — 20 tests au total.
+
 ## Jalons suivants (non planifiés)
 
-- M8 : rendu 16 bits (spritesheets animés joueur/baddie/cube, palette de
-  couleurs fixe, tuiles dessinées en pixel art).
-- Contenu supplémentaire : nouveaux fichiers de niveau, mécaniques d'armes.
-- Améliorations possibles : points de contrôle, sauvegarde du meilleur score.
+- Contenu supplémentaire : nouveaux fichiers de niveau, mécaniques d'armes,
+  tuiles décoratives (tilemap complète).
+- Améliorations possibles : points de contrôle, sauvegarde du meilleur score,
+  sons et musique.

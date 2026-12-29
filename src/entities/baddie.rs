@@ -3,7 +3,7 @@
 //! This module defines the baddie's behavior and properties.
 
 use crate::core::constants::{
-    BADDIE_COLOR, BADDIE_ELEVATION_DROP_CHANCE, BADDIE_ELEVATION_SINE_AMPLITUDE,
+    BADDIE_ELEVATION_DROP_CHANCE, BADDIE_ELEVATION_SINE_AMPLITUDE,
     BADDIE_ELEVATION_SINE_FREQUENCY, BADDIE_ELEVATION_SPEED, BADDIE_ELEVATION_THRESHOLD,
     BADDIE_JUMP_CHANCE, BADDIE_JUMP_FORCE, BADDIE_SIZE, BADDIE_SPEED, GRAVITY,
     CUBE_THROW_OFFSET, CUBE_THROW_SPEED,
@@ -151,12 +151,18 @@ impl Baddie {
 
     /// Draws the baddie on the screen.
     pub fn draw(&self) {
-        draw_rectangle(
-            self.position.x,
-            self.position.y,
-            self.size.x,
-            self.size.y,
-            BADDIE_COLOR,
+        let frame = match self.state {
+            BaddieState::Idle | BaddieState::Grab => "baddie_idle0".to_string(),
+            BaddieState::Run => crate::render::sprites::anim("baddie_run", 2, 8.0),
+            BaddieState::Jump | BaddieState::Fall | BaddieState::Elevation => {
+                "baddie_jump".to_string()
+            }
+        };
+        crate::render::sprites::atlas().draw(
+            &frame,
+            self.position,
+            self.size,
+            !self.facing_right,
         );
     }
 

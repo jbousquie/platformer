@@ -47,19 +47,13 @@ impl Block {
         }
     }
 
-    /// Draws the block on the screen.
+    /// Draws the block on the screen (wooden crate tile).
     pub fn draw(&self) {
-        let color = if self.state == BlockState::Hooked {
-            YELLOW
-        } else {
-            ORANGE
-        };
-        draw_rectangle(
-            self.position.x,
-            self.position.y,
-            self.size.x,
-            self.size.y,
-            color,
+        crate::render::sprites::atlas().draw(
+            "block",
+            self.position,
+            self.size,
+            false,
         );
     }
 }

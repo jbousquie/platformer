@@ -61,12 +61,6 @@ pub const SCORE_PER_BADDIE: u32 = 50;
 /// Points awarded for completing one level.
 pub const SCORE_PER_LEVEL: u32 = 500;
 
-// --- Colors (UI and legacy drawing)
-pub const PLAYER_COLOR: Color = Color::new(1.0, 1.0, 1.0, 1.0); // WHITE
-pub const BADDIE_COLOR: Color = Color::new(0.5, 0.5, 1.0, 1.0); // Light Blue
-pub const BACKGROUND_COLOR: Color = Color::new(0.09, 0.1, 0.16, 1.0); // dark night blue
-pub const CUBE_IDLE_COLOR: Color = Color::new(0.0, 0.0, 1.0, 1.0); // BLUE
-pub const CUBE_HOOKED_COLOR: Color = Color::new(1.0, 1.0, 0.0, 1.0); // YELLOW
-pub const CUBE_THROWN_COLOR: Color = Color::new(1.0, 0.0, 0.0, 1.0); // RED
-pub const KEY_COLOR: Color = Color::new(0.5, 1.0, 0.5, 1.0); // Light Green
-pub const DOOR_COLOR: Color = Color::new(0.8, 0.2, 1.0, 1.0); // Purple
+// --- Colors
+/// Sky/background color (the sprite palette lives in `render/palette.rs`).
+pub const BACKGROUND_COLOR: Color = Color::new(0.45, 0.62, 0.88, 1.0); // sky blue

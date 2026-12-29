@@ -187,32 +187,28 @@ impl TileMap {
         c0..=c1.max(c0)
     }
 
-    /// Draws every non-empty tile of the grid.
+    /// Draws every non-empty tile of the grid with the tileset.
     ///
-    /// Placeholder renderer (flat colors); the sprite tileset replaces it in
-    /// the rendering milestone. Ground tiles get a grass strip on top when
-    /// the cell above is not ground (simple auto-tiling).
+    /// Simple auto-tiling: a ground tile shows its grass top only when the
+    /// cell above is not ground.
     pub fn draw(&self) {
         let ts = self.tile_size;
-        let dirt = Color::new(0.54, 0.35, 0.20, 1.0);
-        let dirt_dark = Color::new(0.40, 0.25, 0.14, 1.0);
-        let grass = Color::new(0.35, 0.64, 0.31, 1.0);
-        let wood = Color::new(0.72, 0.51, 0.29, 1.0);
-
+        let sprites = crate::render::sprites::atlas();
         for row in 0..self.rows {
             for col in 0..self.cols {
-                let x = col as f32 * ts;
-                let y = row as f32 * ts;
+                let pos = vec2(col as f32 * ts, row as f32 * ts);
                 match self.get(col as i32, row as i32) {
                     Tile::Empty => {}
                     Tile::Ground => {
-                        draw_rectangle(x, y, ts, ts, if row % 2 == 0 { dirt } else { dirt_dark });
-                        if self.get(col as i32, row as i32 - 1) != Tile::Ground {
-                            draw_rectangle(x, y, ts, ts * 0.3, grass);
-                        }
+                        let name = if self.get(col as i32, row as i32 - 1) == Tile::Ground {
+                            "tile_ground"
+                        } else {
+                            "tile_ground_top"
+                        };
+                        sprites.draw(name, pos, vec2(ts, ts), false);
                     }
                     Tile::Platform => {
-                        draw_rectangle(x, y, ts, ts * 0.4, wood);
+                        sprites.draw("tile_platform", pos, vec2(ts, ts), false);
                     }
                 }
             }

@@ -58,6 +58,11 @@ which ends the level.
 
 ## License & Credits
 
+All in-game art is **procedural pixel art** generated from the fixed master
+palette (`src/render/palette.rs`, `src/render/sprites.rs`); there are no
+external art assets in the repository. The asset credits below are historical
+(reference packs from the early design phase).
+
 ### LICENSE for all assets:
 
 Creative Commons Zero (CC0)

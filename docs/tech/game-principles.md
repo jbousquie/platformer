@@ -141,6 +141,18 @@ colour, and the colour defines whether they are armed:
 - Completing the last level shows the **Victory** screen with the final
   score.
 
+## Visual style (16-bit)
+
+- Fixed **master palette**: every pixel of every sprite is one of the colors
+  defined in [src/render/palette.rs](../../src/render/palette.rs) (a defined,
+  limited palette in the spirit of the 16-bit consoles); `'.'` is transparent.
+- **Procedural spritesheet**: sprites (player, baddies, cubes, keys, door,
+  blocks, tiles) are pixel art defined as ASCII grids in
+  [src/render/sprites.rs](../../src/render/sprites.rs), packed at startup
+  into a single texture and drawn with nearest-neighbor filtering (crisp
+  pixels); animations are frame cycles keyed off the global clock.
+- No external art assets: adding a sprite means adding an ASCII grid.
+
 ## Lethality summary
 
 | Source | Target | Result |
