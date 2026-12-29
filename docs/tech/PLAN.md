@@ -1,0 +1,77 @@
+---
+type: Tech
+title: Plan
+description: Plan d'implémentation par jalons, avec statut d'avancement et critères d'acceptation.
+tags: [plan, milestones, platformer]
+sources: [tech/PROJECT.md, tech/game-principles.md]
+actor: automation/opencode
+generated: true
+verified: false
+status: current
+stale_after: 2027-12-29
+---
+
+# Plan d'implémentation
+
+Jalons ordonnés ; chaque jalonné implémenté met à jour son statut, reçoit son
+bilan technique (`docs/tech/`) et sa page utilisateur (`docs/user/`, français)
+— règles 3 et 6 de [CONSISTENCY.md](../rules/CONSISTENCY.md).
+
+| Jalon | Contenu | Statut |
+|---|---|---|
+| M0 | Socle : dépendances à jour (macroquad 0.4.16, rand 0.10.5), compilation sans warning | ✅ fait |
+| M1 | Architecture documentaire (OKF, README par répertoire, principles/plan/vision) | ✅ fait |
+| M2 | Porte + niveaux : porte visible quand toutes les clés sont prises, transition niveau suivant, registre de niveaux | ✅ fait |
+| M3 | Score et vies réels (HUD) | ✅ fait |
+| M4 | Refactor architecture code (voir ARCHITECTURE.md §Évaluation) | ✅ fait |
+| M5 | Tests des primitives (collecte, léthalités, collisions) | ✅ fait |
+
+## Bilan M2 — Porte et niveaux
+
+Critères d'acceptation initiaux :
+
+- La porte n'existe (ni collisions ni rendu) que si `clés collectées == total`
+  → `Level::door_armed()` (`keys.is_empty()`), rendu et collision gated par ce
+  predicate ([src/world/level.rs](../../src/world/level.rs),
+  [src/entities/door.rs](../../src/entities/door.rs)). ✅
+- Le contact joueur + porte armée déclenche la transition vers le niveau
+  suivant (ou l'écran de victoire si dernier niveau) → `Game::check_door` +
+  `Game::start_next_level`, écran `ui/victory.rs`. ✅
+- Le HUD affiche l'état de la porte (« Door: locked/open ») →
+  [src/ui/gui.rs](../../src/ui/gui.rs). ✅
+- Tests : collecte des clés → porte armée ; contact avant → rien →
+  `world::level::tests::door_is_armed_only_when_all_keys_collected` +
+  `systems::lethality::tests::door_only_ends_level_when_armed`. ✅
+- Registre de niveaux : `LEVEL_DEFS` (3 niveaux : 2×2, 3×2, 2×3 écrans). ✅
+
+## Bilan M3 — Score et vies
+
+- Le HUD affiche de vraies valeurs (plus de placeholders figés). ✅
+- Source des points (décision autonome, modifiable par le développeur) :
+  clé **+100**, baddie éliminé **+50**, niveau terminé **+500** ; l'écran de
+  Game Over et de Victoire affichent le score final.
+- Vies : **3** au départ ; mort → perte d'une vie + respawn au point d'apparition
+  avec **2 s d'invincibilité** (sprite clignotant), l'objet porté est lâché là
+  où le joueur est mort ; dernière mort → Game Over.
+
+## Bilan M4 — Refactor
+
+L'architecture plate a été remplacée par `core/ world/ entities/ systems/ ui/`
+et `Item` → `Cube` ; voir [ARCHITECTURE.md](ARCHITECTURE.md). Changement
+coordonné code + docs + tests dans la même modification (règles 5 et 7).
+
+## Bilan M5 — Tests
+
+`cargo test` : 9 tests unitaires sur les primitives, sans fenêtre :
+
+- léthalités : contact baddie, seul le cube rouge tue le joueur, un cube lancé
+  tue au plus un baddie (consommé), plusieurs cubes plusieurs baddies, cube
+  bleu inoffensif, porte armée seulement ;
+- niveau : tailles dérivées du registre, porte armée seulement si plus de
+  clé, porte posée au sol dans les bornes.
+
+## Jalons suivants (non planifiés)
+
+- Contenu supplémentaire : nouveaux `LevelDef`, mécaniques d'armes, etc.
+- Améliorations possibles : points de contrôle, remapping des touches,
+  sauvegarde du meilleur score.

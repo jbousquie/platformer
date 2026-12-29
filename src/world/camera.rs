@@ -1,27 +1,33 @@
-//! Camera Module
+//! Camera module
 //!
-//! This module defines the camera that follows the player.
+//! This module defines the camera that follows the player, clamped to the
+//! level bounds.
 
-use crate::constants::{SCREEN_QUARTER_HEIGHT_FACTOR, SCREEN_QUARTER_WIDTH_FACTOR};
-use crate::level::{LEVEL_HEIGHT, LEVEL_WIDTH};
-use crate::player::Player;
+use crate::core::constants::{SCREEN_QUARTER_HEIGHT_FACTOR, SCREEN_QUARTER_WIDTH_FACTOR};
+use crate::entities::player::Player;
 use macroquad::prelude::*;
 
 /// Represents the game camera, which follows the player.
 pub struct Camera {
     pub rect: Rect,
+    /// Width of the level the camera is clamped to.
+    level_width: f32,
+    /// Height of the level the camera is clamped to.
+    level_height: f32,
 }
 
 impl Camera {
-    /// Creates a new camera instance.
-    pub fn new() -> Self {
+    /// Creates a new camera for a level of the given size.
+    pub fn new(level_width: f32, level_height: f32) -> Self {
         Self {
             rect: Rect::new(
                 0.,
-                LEVEL_HEIGHT - screen_height(),
+                level_height - screen_height(),
                 screen_width(),
                 screen_height(),
             ),
+            level_width,
+            level_height,
         }
     }
 
@@ -37,7 +43,7 @@ impl Camera {
         }
         // Scroll right
         if player_rect.right() > self.rect.right() + screen_quarter_w
-            && self.rect.right() < LEVEL_WIDTH
+            && self.rect.right() < self.level_width
         {
             self.rect.x = player_rect.right() - self.rect.w - screen_quarter_w;
         }
@@ -47,13 +53,13 @@ impl Camera {
         }
         // Scroll down
         if player_rect.bottom() > self.rect.bottom() - screen_quarter_h
-            && self.rect.bottom() < LEVEL_HEIGHT
+            && self.rect.bottom() < self.level_height
         {
             self.rect.y = player_rect.bottom() - self.rect.h + screen_quarter_h;
         }
 
         // Clamp camera to level bounds
-        self.rect.x = self.rect.x.max(0.).min(LEVEL_WIDTH - self.rect.w);
-        self.rect.y = self.rect.y.max(0.).min(LEVEL_HEIGHT - self.rect.h);
+        self.rect.x = self.rect.x.max(0.).min(self.level_width - self.rect.w);
+        self.rect.y = self.rect.y.max(0.).min(self.level_height - self.rect.h);
     }
 }

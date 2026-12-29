@@ -2,18 +2,16 @@
 //!
 //! This module defines the player's behavior and properties.
 
-use crate::{
-    blocks::{Block, BlockState},
-    constants::{
-        BLOCK_OFFSET, GRAVITY, GROUND_HEIGHT, ITEM_THROW_SPEED, JUMP_FORCE, PLAYER_COLOR,
-        PLAYER_SIZE, PLAYER_SPAWN_X, PLAYER_SPEED,
-    },
-    items::{Item, ItemState},
-    level::LEVEL_HEIGHT,
+use crate::core::constants::{
+    BLOCK_OFFSET, GRAVITY, INVINCIBILITY_DURATION, JUMP_FORCE, PLAYER_COLOR, PLAYER_SIZE,
+    PLAYER_SPEED, CUBE_THROW_SPEED,
 };
+use crate::entities::block::{Block, BlockState};
+use crate::entities::cube::{Cube, CubeState};
 use macroquad::prelude::*;
 
 /// Represents the different states the player can be in.
+#[derive(PartialEq)]
 pub enum PlayerState {
     Idle,
     Run,
@@ -24,7 +22,7 @@ pub enum PlayerState {
 /// Represents the object a player is holding.
 #[derive(PartialEq)]
 pub enum HeldObject {
-    Item(usize),
+    Cube(usize),
     Block(usize),
 }
 
@@ -37,19 +35,22 @@ pub struct Player {
     pub state: PlayerState,
     pub facing_right: bool,
     pub held_object: Option<HeldObject>,
+    /// Remaining invincibility time after a respawn, in seconds. 0 = vulnerable.
+    pub invincibility_timer: f32,
 }
 
 impl Player {
-    /// Creates a new player instance with default values.
-    pub fn new() -> Self {
+    /// Creates a new player instance spawning at the given position.
+    pub fn new(spawn: Vec2) -> Self {
         Self {
-            position: vec2(PLAYER_SPAWN_X, LEVEL_HEIGHT - GROUND_HEIGHT - PLAYER_SIZE),
+            position: spawn,
             size: vec2(PLAYER_SIZE, PLAYER_SIZE),
             velocity: Vec2::new(0., 0.),
             on_ground: false,
             state: PlayerState::Idle,
             facing_right: true,
             held_object: None,
+            invincibility_timer: 0.0,
         }
     }
 
@@ -58,8 +59,25 @@ impl Player {
         Rect::new(self.position.x, self.position.y, self.size.x, self.size.y)
     }
 
+    /// True while the player cannot be killed (right after a respawn).
+    pub fn invincible(&self) -> bool {
+        self.invincibility_timer > 0.0
+    }
+
+    /// Resawns the player at the given position with a short invincibility window.
+    pub fn respawn(&mut self, spawn: Vec2) {
+        self.position = spawn;
+        self.velocity = Vec2::ZERO;
+        self.on_ground = false;
+        self.held_object = None;
+        self.invincibility_timer = INVINCIBILITY_DURATION;
+    }
+
     /// Updates the player's state, including position, velocity, and state, based on input and physics.
     pub fn update(&mut self, dt: f32) {
+        // Tick down the post-respawn invincibility window.
+        self.invincibility_timer = (self.invincibility_timer - dt).max(0.0);
+
         // Apply gravity
         self.velocity.y += GRAVITY * dt;
 
@@ -98,8 +116,12 @@ impl Player {
         }
     }
 
-    /// Draws the player on the screen.
+    /// Draws the player on the screen, blinking while invincible.
     pub fn draw(&self) {
+        // Blink: skip drawing on alternating 100 ms ticks during invincibility.
+        if self.invincible() && ((self.invincibility_timer * 10.0) as u32) % 2 == 1 {
+            return;
+        }
         draw_rectangle(
             self.position.x,
             self.position.y,
@@ -109,26 +131,26 @@ impl Player {
         );
     }
 
-    /// Handles player interactions with items and blocks (grabbing, dropping, throwing).
-    pub fn process_interactions(&mut self, items: &mut [Item], blocks: &mut [Block]) {
+    /// Handles player interactions with cubes and blocks (grabbing, dropping, throwing).
+    pub fn process_interactions(&mut self, cubes: &mut [Cube], blocks: &mut [Block]) {
         let space_pressed = is_key_pressed(KeyCode::Space);
 
         match self.held_object {
-            Some(HeldObject::Item(idx)) => {
-                let item = &mut items[idx];
+            Some(HeldObject::Cube(idx)) => {
+                let cube = &mut cubes[idx];
                 if space_pressed {
-                    item.state = ItemState::Thrown;
-                    item.on_ground = false;
+                    cube.state = CubeState::Thrown;
+                    cube.on_ground = false;
                     let dir = if self.facing_right { 1.0 } else { -1.0 };
-                    item.velocity = self.velocity + vec2(dir, -1.0).normalize() * ITEM_THROW_SPEED;
+                    cube.velocity = self.velocity + vec2(dir, -1.0).normalize() * CUBE_THROW_SPEED;
                     self.held_object = None;
                 } else {
-                    // Keep item hooked to player
-                    item.position.y = self.position.y;
-                    item.position.x = if self.facing_right {
+                    // Keep cube hooked to player
+                    cube.position.y = self.position.y;
+                    cube.position.x = if self.facing_right {
                         self.position.x + self.size.x
                     } else {
-                        self.position.x - item.size.x
+                        self.position.x - cube.size.x
                     };
                 }
             }
@@ -152,16 +174,16 @@ impl Player {
                 // Try to grab an object
                 if space_pressed {
                     let player_rect = self.rect();
-                    // Prioritize grabbing items
-                    for (i, item) in items.iter_mut().enumerate() {
-                        if item.state == ItemState::Idle && player_rect.overlaps(&item.rect()) {
-                            item.state = ItemState::Hooked;
-                            item.velocity = Vec2::ZERO;
-                            self.held_object = Some(HeldObject::Item(i));
+                    // Prioritize grabbing cubes
+                    for (i, cube) in cubes.iter_mut().enumerate() {
+                        if cube.state == CubeState::Idle && player_rect.overlaps(&cube.rect()) {
+                            cube.state = CubeState::Hooked;
+                            cube.velocity = Vec2::ZERO;
+                            self.held_object = Some(HeldObject::Cube(i));
                             return; // Exit after grabbing one object
                         }
                     }
-                    // If no item was grabbed, try to grab a block
+                    // If no cube was grabbed, try to grab a block
                     for (i, block) in blocks.iter_mut().enumerate() {
                         // Player cannot grab a block they are standing on.
                         let player_is_on_block = self.on_ground
@@ -177,7 +199,7 @@ impl Player {
                             block.state = BlockState::Hooked;
                             block.velocity = Vec2::ZERO;
                             self.held_object = Some(HeldObject::Block(i));
-                            return; // Exit after grabbing one object
+                            return;
                         }
                     }
                 }

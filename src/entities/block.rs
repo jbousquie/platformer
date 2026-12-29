@@ -2,7 +2,7 @@
 //!
 //! This module defines the blocks that appear in the game world.
 
-use crate::constants::{BLOCK_SIZE, GRAVITY};
+use crate::core::constants::{BLOCK_SIZE, GRAVITY};
 use macroquad::prelude::*;
 
 /// Represents the state of a block.

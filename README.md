@@ -1,34 +1,56 @@
 # PLATFORMER GAME
 
-A attempt to create a platformer game using Rust and [macroquad](https://github.com/not-fl3/macroquad) using mainly Gemini-CLI.
+A 2D platformer game built with Rust and [macroquad](https://macroquad.rs/).
 
-[Macroquad Site](https://macroquad.rs/)
+Collect every key to unlock the exit door, reshape the level with movable
+blocks, and fight baddies with explosive cubes — the same weapons they throw
+at you.
 
 ## How to Play
 
 -   **Move Left/Right**: Use the Left and Right arrow keys.
 -   **Jump**: Press the Up arrow key.
--   **Grab/Throw Items**: Press the `SPACE` key to grab a nearby item. Press `SPACE` again to throw it.
--   **Grab/Release Blocks**: Press the `SPACE` key to grab a nearby block, or to release one you are holding. Blocks cannot be thrown.
+-   **Grab/Throw**: Press `SPACE` to grab a nearby explosive cube or block.
+    Press `SPACE` again to throw the cube or release the block. Blocks cannot
+    be thrown.
+-   **Objective**: collect all keys — the exit door then appears — and reach
+    it to go to the next level. The game has 3 levels; you have 3 lives, and
+    you score points for keys, baddie kills and level completions.
 
-## GUI
+## Documentation
 
-A simple GUI is displayed at the top of the screen, showing:
-- **Keys**: The number of keys collected out of the total.
-- **Score**: The player's score (placeholder).
-- **Lives**: The number of remaining lives (placeholder).
+-   **Player documentation** (French): [docs/user/](docs/user/README.md) —
+    one page per in-game feature (controls, keys and door, blocks, explosive
+    cubes, baddies, HUD, game over).
+-   **Technical documentation**: [docs/tech/](docs/tech/README.md) — project
+    vision (`PROJECT.md`), game rules (`game-principles.md`), implementation
+    plan (`PLAN.md`), code architecture (`ARCHITECTURE.md`).
+-   **Documentation rules**: [docs/rules/](docs/rules/README.md).
 
+> The former `GEMINI.md` guide has been removed; the documentation above
+> supersedes it.
 
 ## Game Entities
 
 ### Baddies
 
-Baddies are simple enemies that roam the level. They walk back and forth, randomly jump, and can fall off platforms. Upon colliding with a block, they have a small chance to pick it up and carry it for a while. They do not interact with the player.
+Baddies are enemies that roam the level. They walk back and forth, randomly
+jump, and turn around at platform edges. They can grab and carry blocks, pick
+up explosive cubes and throw them at the player. Touching a baddie is
+lethal: Game Over. The only way to eliminate a baddie is a thrown (red)
+explosive cube.
+
+### Explosive Cubes
+
+Small cubes that are blue when idle (disarmed), yellow when carried (armed)
+and red when thrown (armed and lethal on contact). A red cube kills whoever
+it touches — baddies or player — and becomes blue again once it lands, ready
+to be picked up and used again.
 
 ### Keys
 
-Keys are collectible items. The goal of the game is to collect all of them.
-
+Keys are collectible items. Collecting all of them unlocks the exit door,
+which ends the level.
 
 ## License & Credits
 

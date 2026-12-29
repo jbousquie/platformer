@@ -1,8 +1,13 @@
+//! Intro screen
+//!
+//! Title screen shown before the game starts; ENTER begins play.
+
 use macroquad::prelude::*;
 
-use crate::game::Game;
-use crate::game_states::GameState;
+use crate::core::game::Game;
+use crate::core::states::GameState;
 
+/// Runs one frame of the intro screen.
 pub async fn run_intro(game: &mut Game) {
     clear_background(BLACK);
     draw_text(
@@ -21,6 +26,6 @@ pub async fn run_intro(game: &mut Game) {
     );
 
     if is_key_pressed(KeyCode::Enter) {
-        game.gamestate = GameState::Level1;
+        game.gamestate = GameState::Playing;
     }
 }

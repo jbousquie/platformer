@@ -2,14 +2,14 @@
 //!
 //! This module defines the baddie's behavior and properties.
 
-use crate::constants::{
+use crate::core::constants::{
     BADDIE_COLOR, BADDIE_ELEVATION_DROP_CHANCE, BADDIE_ELEVATION_SINE_AMPLITUDE,
     BADDIE_ELEVATION_SINE_FREQUENCY, BADDIE_ELEVATION_SPEED, BADDIE_ELEVATION_THRESHOLD,
     BADDIE_JUMP_CHANCE, BADDIE_JUMP_FORCE, BADDIE_SIZE, BADDIE_SPEED, GRAVITY,
-    ITEM_THROW_OFFSET, ITEM_THROW_SPEED,
+    CUBE_THROW_OFFSET, CUBE_THROW_SPEED,
 };
-use crate::items::{Item, ItemState};
-use ::rand::{rng, Rng};
+use crate::entities::cube::{Cube, CubeState};
+use ::rand::{rng, RngExt};
 use macroquad::prelude::*;
 
 /// Represents the different states a baddie can be in.
@@ -35,9 +35,9 @@ pub struct Baddie {
     pub elevation_x_axis: f32,
     pub elevation_time: f32,
     pub grabbed_block_id: Option<usize>,
-    pub held_item_id: Option<usize>,
+    pub held_cube_id: Option<usize>,
     pub block_grab_timer: f32,
-    pub item_hold_timer: f32,
+    pub cube_hold_timer: f32,
 }
 
 impl Baddie {
@@ -54,9 +54,9 @@ impl Baddie {
             elevation_x_axis: 0.0,
             elevation_time: 0.0,
             grabbed_block_id: None,
-            held_item_id: None,
+            held_cube_id: None,
             block_grab_timer: 0.0,
-            item_hold_timer: 0.0,
+            cube_hold_timer: 0.0,
         }
     }
 
@@ -80,7 +80,7 @@ impl Baddie {
                 + (self.elevation_time * BADDIE_ELEVATION_SINE_FREQUENCY).sin()
                     * BADDIE_ELEVATION_SINE_AMPLITUDE;
 
-            if self.grabbed_block_id.is_some() || self.held_item_id.is_some() {
+            if self.grabbed_block_id.is_some() || self.held_cube_id.is_some() {
                 if rng().random_range(0.0..1.0) < BADDIE_ELEVATION_DROP_CHANCE {
                     self.drop_held_object();
                 }
@@ -112,8 +112,8 @@ impl Baddie {
             }
         }
 
-        if self.held_item_id.is_some() {
-            self.item_hold_timer -= dt;
+        if self.held_cube_id.is_some() {
+            self.cube_hold_timer -= dt;
         }
 
         // Update position
@@ -164,8 +164,8 @@ impl Baddie {
         if self.grabbed_block_id.is_some() {
             self.grabbed_block_id = None;
         }
-        if self.held_item_id.is_some() {
-            self.held_item_id = None;
+        if self.held_cube_id.is_some() {
+            self.held_cube_id = None;
         }
     }
 
@@ -174,50 +174,50 @@ impl Baddie {
         self.facing_right = !self.facing_right;
     }
 
-    /// Handles baddie interactions with items (grabbing, throwing).
-    pub fn process_interactions(&mut self, items: &mut [Item], player_pos: Vec2) {
-        if let Some(item_id) = self.held_item_id {
-            // First, ensure the item ID is valid. If not, the item has been removed,
+    /// Handles baddie interactions with cubes (grabbing, throwing).
+    pub fn process_interactions(&mut self, cubes: &mut [Cube], player_pos: Vec2) {
+        if let Some(cube_id) = self.held_cube_id {
+            // First, ensure the cube ID is valid. If not, the cube has been removed,
             // so the baddie should drop its reference to it.
-            if item_id >= items.len() {
-                self.held_item_id = None;
+            if cube_id >= cubes.len() {
+                self.held_cube_id = None;
                 return;
             }
 
             // Check if the hold timer has elapsed.
-            if self.item_hold_timer <= 0.0 {
+            if self.cube_hold_timer <= 0.0 {
                 // If the timer is up, check if the baddie is facing the player.
                 let player_is_to_right = player_pos.x > self.position.x;
                 let baddie_is_facing_player = self.facing_right == player_is_to_right;
 
                 if baddie_is_facing_player {
-                    // If both conditions are met, throw the item.
-                    let item = &mut items[item_id];
-                    item.state = ItemState::Thrown;
-                    item.on_ground = false;
+                    // If both conditions are met, throw the cube.
+                    let cube = &mut cubes[cube_id];
+                    cube.state = CubeState::Thrown;
+                    cube.on_ground = false;
                     let dir = if self.facing_right { 1.0 } else { -1.0 };
-                    item.velocity = self.velocity + vec2(dir, -1.0).normalize() * ITEM_THROW_SPEED;
+                    cube.velocity = self.velocity + vec2(dir, -1.0).normalize() * CUBE_THROW_SPEED;
 
-                    // Offset the item's starting position to avoid immediate self-collision
+                    // Offset the cube's starting position to avoid immediate self-collision
                     if self.facing_right {
-                        item.position.x = self.rect().right() + ITEM_THROW_OFFSET;
+                        cube.position.x = self.rect().right() + CUBE_THROW_OFFSET;
                     } else {
-                        item.position.x = self.rect().left() - item.size.x - ITEM_THROW_OFFSET;
+                        cube.position.x = self.rect().left() - cube.size.x - CUBE_THROW_OFFSET;
                     }
 
-                    self.held_item_id = None;
-                    return; // Exit early, as the item has been thrown.
+                    self.held_cube_id = None;
+                    return; // Exit early, as the cube has been thrown.
                 }
             }
 
-            // If the item wasn't thrown (either because the timer isn't up or the
+            // If the cube wasn't thrown (either because the timer isn't up or the
             // baddie isn't facing the player), keep it hooked.
-            let item = &mut items[item_id];
-            item.position.y = self.position.y;
-            item.position.x = if self.facing_right {
+            let cube = &mut cubes[cube_id];
+            cube.position.y = self.position.y;
+            cube.position.x = if self.facing_right {
                 self.position.x + self.size.x
             } else {
-                self.position.x - item.size.x
+                self.position.x - cube.size.x
             };
         }
     }

@@ -2,23 +2,23 @@
 //!
 //! This module handles collision detection and resolution.
 
-use crate::baddies::{Baddie, BaddieState};
-use crate::blocks::{Block, BlockState};
-use crate::constants::{
-    BADDIE_GRAB_CHANCE, BADDIE_GRAB_ITEM_CHANCE, BADDIE_MAX_GRAB_DURATION,
-    BADDIE_MAX_ITEM_HOLD_DURATION, BADDIE_MIN_GRAB_DURATION, BADDIE_MIN_ITEM_HOLD_DURATION,
-    ITEM_BOUNCE_ENERGY_LOSS, ITEM_MIN_BOUNCE_SPEED,
+use crate::entities::baddie::{Baddie, BaddieState};
+use crate::entities::block::{Block, BlockState};
+use crate::core::constants::{
+    BADDIE_GRAB_CHANCE, BADDIE_GRAB_CUBE_CHANCE, BADDIE_MAX_GRAB_DURATION,
+    BADDIE_MAX_CUBE_HOLD_DURATION, BADDIE_MIN_GRAB_DURATION, BADDIE_MIN_CUBE_HOLD_DURATION,
+    CUBE_BOUNCE_ENERGY_LOSS, CUBE_MIN_BOUNCE_SPEED,
 };
-use crate::items::{Item, ItemState};
-use crate::player::{HeldObject, Player};
-use ::rand::{rng, Rng};
+use crate::entities::cube::{Cube, CubeState};
+use crate::entities::player::{HeldObject, Player};
+use ::rand::{rng, RngExt};
 use macroquad::prelude::{get_frame_time, vec2, Rect, Vec2};
 
 /// Resolves collisions between the player and the level, including boundaries, platforms, and blocks.
 pub fn resolve_player_collisions(
     player: &mut Player,
     platforms: &[Rect],
-    items: &[Item],
+    cubes: &[Cube],
     blocks: &[Block],
     ground: &Rect,
     left_wall: &Rect,
@@ -30,7 +30,7 @@ pub fn resolve_player_collisions(
     // Determine the width of the held object, if any, to adjust the player's bounding box.
     // This prevents the player from moving into walls while holding an object.
     let held_object_width = match player.held_object {
-        Some(HeldObject::Item(idx)) => items.get(idx).map_or(0.0, |item| item.size.x),
+        Some(HeldObject::Cube(idx)) => cubes.get(idx).map_or(0.0, |cube| cube.size.x),
         Some(HeldObject::Block(idx)) => blocks.get(idx).map_or(0.0, |block| block.size.x),
         None => 0.0,
     };
@@ -114,7 +114,7 @@ pub fn resolve_baddie_collisions(
     baddie: &mut Baddie,
     platforms: &[Rect],
     blocks: &mut [Block],
-    items: &mut [Item],
+    cubes: &mut [Cube],
     ground: &Rect,
     left_wall: &Rect,
     right_wall: &Rect,
@@ -128,13 +128,13 @@ pub fn resolve_baddie_collisions(
         0.0
     };
 
-    let held_item_width = if let Some(item_id) = baddie.held_item_id {
-        items.get(item_id).map_or(0.0, |i| i.size.x)
+    let held_cube_width = if let Some(cube_id) = baddie.held_cube_id {
+        cubes.get(cube_id).map_or(0.0, |c| c.size.x)
     } else {
         0.0
     };
 
-    let held_object_width = held_block_width + held_item_width;
+    let held_object_width = held_block_width + held_cube_width;
 
     // --- Baddie vs. Walls ---
     // Reverse direction upon hitting a wall.
@@ -208,7 +208,7 @@ pub fn resolve_baddie_collisions(
                         && baddie_rect.right() > block_rect.left()
                     {
                         baddie.position.x = block_rect.left() - baddie.size.x;
-                        if baddie.held_item_id.is_none()
+                        if baddie.held_cube_id.is_none()
                             && baddie.grabbed_block_id.is_none()
                             && rng().random_range(0.0..1.0) < BADDIE_GRAB_CHANCE
                         {
@@ -226,7 +226,7 @@ pub fn resolve_baddie_collisions(
                         && baddie_rect.left() < block_rect.right()
                     {
                         baddie.position.x = block_rect.right();
-                        if baddie.held_item_id.is_none()
+                        if baddie.held_cube_id.is_none()
                             && baddie.grabbed_block_id.is_none()
                             && rng().random_range(0.0..1.0) < BADDIE_GRAB_CHANCE
                         {
@@ -243,18 +243,18 @@ pub fn resolve_baddie_collisions(
             }
         }
 
-        // --- Baddie vs. Items ---
-        if baddie.held_item_id.is_none() && baddie.grabbed_block_id.is_none() {
-            for (i, item) in items.iter_mut().enumerate() {
-                if item.state == ItemState::Idle
-                    && item.on_ground
-                    && baddie.rect().overlaps(&item.rect())
+        // --- Baddie vs. Cubes ---
+        if baddie.held_cube_id.is_none() && baddie.grabbed_block_id.is_none() {
+            for (i, cube) in cubes.iter_mut().enumerate() {
+                if cube.state == CubeState::Idle
+                    && cube.on_ground
+                    && baddie.rect().overlaps(&cube.rect())
                 {
-                    if rng().random_range(0.0..1.0) < BADDIE_GRAB_ITEM_CHANCE {
-                        item.state = ItemState::Hooked;
-                        baddie.held_item_id = Some(i);
-                        baddie.item_hold_timer = rng().random_range(
-                            BADDIE_MIN_ITEM_HOLD_DURATION..BADDIE_MAX_ITEM_HOLD_DURATION,
+                    if rng().random_range(0.0..1.0) < BADDIE_GRAB_CUBE_CHANCE {
+                        cube.state = CubeState::Hooked;
+                        baddie.held_cube_id = Some(i);
+                        baddie.cube_hold_timer = rng().random_range(
+                            BADDIE_MIN_CUBE_HOLD_DURATION..BADDIE_MAX_CUBE_HOLD_DURATION,
                         );
                         break;
                     }
@@ -292,26 +292,26 @@ pub fn resolve_baddie_collisions(
     }
 }
 
-/// Resolves collisions for a single item with the level and blocks.
-pub fn resolve_item_collisions(
-    item: &mut Item,
+/// Resolves collisions for a single cube with the level and blocks.
+pub fn resolve_cube_collisions(
+    cube: &mut Cube,
     platforms: &[Rect],
     blocks: &[Block],
     ground: &Rect,
     left_wall: &Rect,
     right_wall: &Rect,
 ) {
-    item.on_ground = false;
-    let item_rect = item.rect();
+    cube.on_ground = false;
+    let cube_rect = cube.rect();
 
-    // Item vs. Walls
-    if item_rect.overlaps(left_wall) {
-        item.position.x = left_wall.right();
-        item.velocity.x = -item.velocity.x;
+    // Cube vs. Walls
+    if cube_rect.overlaps(left_wall) {
+        cube.position.x = left_wall.right();
+        cube.velocity.x = -cube.velocity.x;
     }
-    if item_rect.overlaps(right_wall) {
-        item.position.x = right_wall.left() - item.size.x;
-        item.velocity.x = -item.velocity.x;
+    if cube_rect.overlaps(right_wall) {
+        cube.position.x = right_wall.left() - cube.size.x;
+        cube.velocity.x = -cube.velocity.x;
     }
 
     // Combine all solid objects for collision detection
@@ -323,35 +323,35 @@ pub fn resolve_item_collisions(
         }
     }
 
-    // Item vs. Surfaces (Ground, Platforms, Blocks)
+    // Cube vs. Surfaces (Ground, Platforms, Blocks)
     for surface in &colliders {
-        if item_rect.overlaps(surface) {
-            if item.velocity.y >= 0. {
-                let previous_item_bottom =
-                    item.position.y + item.size.y - item.velocity.y * get_frame_time();
-                if previous_item_bottom <= surface.y {
+        if cube_rect.overlaps(surface) {
+            if cube.velocity.y >= 0. {
+                let previous_cube_bottom =
+                    cube.position.y + cube.size.y - cube.velocity.y * get_frame_time();
+                if previous_cube_bottom <= surface.y {
                     // Collision from above
-                    if let ItemState::Thrown = item.state {
-                        if item.velocity.length() > ITEM_MIN_BOUNCE_SPEED {
-                            item.position.y = surface.y - item.size.y;
-                            item.velocity.y = -item.velocity.y * ITEM_BOUNCE_ENERGY_LOSS;
-                            item.velocity.x *= 1.0 - ITEM_BOUNCE_ENERGY_LOSS;
+                    if let CubeState::Thrown = cube.state {
+                        if cube.velocity.length() > CUBE_MIN_BOUNCE_SPEED {
+                            cube.position.y = surface.y - cube.size.y;
+                            cube.velocity.y = -cube.velocity.y * CUBE_BOUNCE_ENERGY_LOSS;
+                            cube.velocity.x *= 1.0 - CUBE_BOUNCE_ENERGY_LOSS;
                         } else {
-                            item.state = ItemState::Idle;
-                            item.on_ground = true;
-                            item.velocity = Vec2::ZERO;
-                            item.position.y = surface.y - item.size.y;
+                            cube.state = CubeState::Idle;
+                            cube.on_ground = true;
+                            cube.velocity = Vec2::ZERO;
+                            cube.position.y = surface.y - cube.size.y;
                         }
                     } else {
-                        item.on_ground = true;
-                        item.velocity = Vec2::ZERO;
-                        item.position.y = surface.y - item.size.y;
+                        cube.on_ground = true;
+                        cube.velocity = Vec2::ZERO;
+                        cube.position.y = surface.y - cube.size.y;
                     }
                     return;
                 }
             }
-            if item_rect.overlaps(surface) {
-                item.velocity.x = -item.velocity.x * ITEM_BOUNCE_ENERGY_LOSS;
+            if cube_rect.overlaps(surface) {
+                cube.velocity.x = -cube.velocity.x * CUBE_BOUNCE_ENERGY_LOSS;
                 return;
             }
         }

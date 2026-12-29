@@ -2,18 +2,11 @@
 //!
 //! This is the entry point of the platformer game.
 
-mod baddies;
-mod blocks;
-mod camera;
-mod constants;
-mod game;
-mod game_states;
-mod gui;
-mod items;
-mod keys;
-mod level;
-mod physics;
-mod player;
+mod core;
+mod entities;
+mod systems;
+mod ui;
+mod world;
 
 /// Configures the game window.
 fn window_conf() -> macroquad::prelude::Conf {
@@ -27,5 +20,5 @@ fn window_conf() -> macroquad::prelude::Conf {
 /// The entry point of the application.
 #[macroquad::main(window_conf)]
 async fn main() {
-    game::run().await;
+    core::game::run().await;
 }
