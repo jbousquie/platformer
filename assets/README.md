@@ -21,8 +21,8 @@ Used by `src/render/assets.rs`:
   strip (top of ground, platforms — the cap cell is a 7-row band, its top
   25 rows are transparent), dirt (ceiling), stone (walls);
 - `pack/Background/Background.png` (160×480): screen-space background
-  strip, tiled horizontally, drawn **2× magnified on both axes**
-  (`BACKGROUND_SCALE` — game-dev decision: bigger mountains).
+  strip, tiled horizontally, drawn at `BACKGROUND_SCALE`× (currently 1× —
+  the 2× experiment was reverted by the game-dev).
 
 The player sprite is drawn **2× its rectangle** (50×100 world, 1:2 ratio),
 bottom-anchored on the rectangle's bottom edge (game-dev decision: the

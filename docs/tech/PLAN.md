@@ -31,7 +31,7 @@ bilan technique (`docs/tech/`) et sa page utilisateur (`docs/user/`, français)
 | M9 | Retour à la calibration d'origine (niveaux ~4 écrans, grille par cellules, densité) + organisation `assets/` pour les futurs assets d'art | ✅ fait |
 | M10 | Revert gameplay : caméra/physique/couleurs/niveaux d'origine (undo M8-M9 gameplay), menu et files conservés | ✅ fait |
 | M11 | Branchement des assets `assets/pack/` (joueur, tileset, fond) avec ratios préservés | ✅ fait |
-| M12 | ESC/gamepad → menu pendant un niveau, décor du fond ×2, correctif plate-forme invisible | ✅ fait |
+| M12 | ESC/gamepad → menu pendant un niveau, correctif plate-forme invisible, échelle du fond réglée à ×1 (essai ×2 reverté) | ✅ fait |
 
 ## Bilan M2 — Porte et niveaux
 
@@ -198,15 +198,16 @@ Revert du gameplay vers le code calibré d'origine (`caa2eb1`) :
 - Tests : ajustement de rectangle (ratio + centrage) et grilles de frames
   vs tailles des sheets — 15 tests au total.
 
-## Bilan M12 — Retour menu, décor agrandi, plate-forme
+## Bilan M12 — Retour menu, échelle du fond, plate-forme
 
 - Pendant un niveau, `Échap` (ou l'équivalent manette : `B` Xbox / cercle PS /
   `B` Switch / `Select`, via `gilrs` pollé une fois par frame —
   [src/core/gamepad.rs](../../src/core/gamepad.rs)) abandonne la partie et
   revient au menu titre.
-- Décor du fond agrandi ×2 sur X et Y (`BACKGROUND_SCALE` dans
-  [src/render/assets.rs](../../src/render/assets.rs)) : montagnes deux fois
-  plus hautes et plus larges, centré sur la bande des montagnes.
+- Décor du fond : facteur `BACKGROUND_SCALE` paramétrable dans
+  [src/render/assets.rs](../../src/render/assets.rs) ; l'essai ×2 (montagnes
+  deux fois plus hautes et plus larges) a été **reverté à ×1** à la demande
+  du game-dev — le strip remplit l'écran comme dans la calibration d'origine.
 - Correctif plate-forme invisible : `TILE_GRASS_CAP` pointait sur une région
   vide du tileset (rangée 0) ; la bande d'herbe vit en (32, 57, 32, 7). Les
   plate-formes se dessinent à nouveau — le joueur ne « flotte » plus sur un
