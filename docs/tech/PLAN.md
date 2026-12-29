@@ -119,6 +119,12 @@ coordonné code + docs + tests dans la même modification (règles 5 et 7).
   `flip_x`. Animations = cycles de frames sur l'horloge globale.
 - La tilemap dessine ses tuiles avec ce tileset (auto-tiling herbe/terre) ;
   le ciel devient bleu.
+- **Correctif « pieds dans le vide »** : la cellule herbe du tileset n'est
+  qu'une bande (25 rangées transparentes au-dessus) ; l'étirer en pleine
+  cellule faisait flotter le joueur au-dessus de l'herbe visible. Le sol est
+  désormais dessiné en terre + bande de couronne d'herbe (cap) collée au
+  haut de la cellule de collision, les plate-formes en cap étiré : les pieds
+  posent exactement sur l'herbe visible.
 - Tests : la grille ASCII de chaque sprite doit être rectangulaire et les
   noms de frames uniques (`render::sprites::tests`) — 20 tests au total.
 

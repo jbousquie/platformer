@@ -158,15 +158,24 @@ impl Level {
     pub fn draw(&self) {
         let assets = crate::render::assets::assets();
 
-        // Bounds: grass-topped ground, stone ceiling and walls. Square
-        // cells keep the tile ratio; the rects keep their calibrated size.
+        // Bounds: dirt ground topped by a grass cap strip (the visible
+        // grass aligns with the collision top so feet stand on it), stone
+        // ceiling and walls. Square cells keep the tile ratio; the rects
+        // keep their calibrated size.
         assets.draw_tile_fill(
-            crate::render::assets::TILE_GRASS_TOP,
+            crate::render::assets::TILE_DIRT,
             self.ground,
             self.ground.h,
         );
+        let cap_h = self.ground.h * 7. / 32.;
+        assets.draw_tile_tiled(
+            crate::render::assets::TILE_GRASS_CAP,
+            Rect::new(self.ground.x, self.ground.y, self.ground.w, cap_h),
+            self.ground.h,
+            cap_h,
+        );
         assets.draw_tile_fill(
-            crate::render::assets::TILE_DIRT,
+            crate::render::assets::TILE_STONE,
             self.ceiling,
             self.ceiling.h,
         );
@@ -181,13 +190,10 @@ impl Level {
             self.right_wall.w,
         );
 
-        // Platforms: one row of grass-topped tiles at their height.
+        // Platforms: the grass cap strip stretched over the platform rect
+        // (visible grass at the collision top, feet stand on it).
         for platform in &self.platforms {
-            assets.draw_tile_fill(
-                crate::render::assets::TILE_GRASS_TOP,
-                *platform,
-                platform.h,
-            );
+            assets.draw_tile_stretch(crate::render::assets::TILE_GRASS_CAP, *platform);
         }
 
         // Draw blocks

@@ -43,8 +43,11 @@ pub const PLAYER_RUN_TRIM: [(i32, i32, i32, i32); 8] = [
 pub const PLAYER_JUMP_TRIM: (i32, i32, i32, i32) = (8, 4, 15, 35);
 /// Tileset cell edge in the 960×320 sheet (30×10 cells).
 pub const TILESET_CELL: u32 = 32;
-/// Grass-topped dirt tile, tileset cell (col, row).
-pub const TILE_GRASS_TOP: (i32, i32) = (0, 1);
+/// Grass cap strip: source rect in the tileset sheet (tile cell (1, 1),
+/// bottom 7 rows — the top 25 rows of that cell are transparent). Drawn as
+/// a strip on top of dirt so the visible grass aligns with the collision
+/// top (feet stand on the grass, not float above it).
+pub const TILE_GRASS_CAP: (i32, i32, i32, i32) = (32, 25, 32, 7);
 /// Plain dirt tile, tileset cell (col, row).
 pub const TILE_DIRT: (i32, i32) = (0, 2);
 /// Stone tile, tileset cell (col, row).
@@ -122,12 +125,45 @@ impl Assets {
     /// `cell` (the tile is never distorted); tiles are laid from the
     /// top-left of `rect`.
     pub fn draw_tile_fill(&self, cell: (i32, i32), rect: Rect, cell_size: f32) {
-        let src = Rect::new(
-            cell.0 as f32 * TILESET_CELL as f32,
-            cell.1 as f32 * TILESET_CELL as f32,
-            TILESET_CELL as f32,
-            TILESET_CELL as f32,
+        let src = (
+            cell.0 * TILESET_CELL as i32,
+            cell.1 * TILESET_CELL as i32,
+            TILESET_CELL as i32,
+            TILESET_CELL as i32,
         );
+        self.draw_tile_tiled(src, rect, cell_size, cell_size);
+    }
+
+    /// Stretches one source rectangle of the tileset over `rect` (single
+    /// draw; used for the grass cap strip over a platform).
+    pub fn draw_tile_stretch(&self, src: (i32, i32, i32, i32), rect: Rect) {
+        draw_texture_ex(
+            &self.tileset,
+            rect.x,
+            rect.y,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(rect.w, rect.h)),
+                source: Some(Rect::new(
+                    src.0 as f32,
+                    src.1 as f32,
+                    src.2 as f32,
+                    src.3 as f32,
+                )),
+                ..Default::default()
+            },
+        );
+    }
+
+    /// Tiles a source rectangle over `rect` with `cell_w`×`cell_h` cells,
+    /// from the top-left; stops at the rect edges (last cell may clip).
+    pub fn draw_tile_tiled(
+        &self,
+        src: (i32, i32, i32, i32),
+        rect: Rect,
+        cell_w: f32,
+        cell_h: f32,
+    ) {
         let mut y = rect.y;
         while y < rect.y + rect.h - 0.5 {
             let mut x = rect.x;
@@ -138,14 +174,19 @@ impl Assets {
                     y,
                     WHITE,
                     DrawTextureParams {
-                        dest_size: Some(vec2(cell_size, cell_size)),
-                        source: Some(src),
+                        dest_size: Some(vec2(cell_w, cell_h)),
+                        source: Some(Rect::new(
+                            src.0 as f32,
+                            src.1 as f32,
+                            src.2 as f32,
+                            src.3 as f32,
+                        )),
                         ..Default::default()
                     },
                 );
-                x += cell_size;
+                x += cell_w;
             }
-            y += cell_size;
+            y += cell_h;
         }
     }
 
