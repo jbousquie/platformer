@@ -55,6 +55,11 @@ pub const SCORE_PER_BADDIE: u32 = 50;
 /// Points awarded for completing one level.
 pub const SCORE_PER_LEVEL: u32 = 500;
 
+/// Debug visualization (game-dev request): draw the player's initial
+/// rectangle (red) and the sprite draw box (yellow) over the player, so the
+/// sprite/rectangle alignment can be inspected in game.
+pub const DEBUG_PLAYER_RECT: bool = true;
+
 // --- Colors
 pub const BADDIE_COLOR: Color = Color::new(0.5, 0.5, 1.0, 1.0); // Light Blue
 pub const BACKGROUND_COLOR: Color = Color::new(0.0, 0.0, 0.0, 1.0); // BLACK

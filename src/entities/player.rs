@@ -3,7 +3,7 @@
 //! This module defines the player's behavior and properties.
 
 use crate::core::constants::{
-    BLOCK_OFFSET, GRAVITY, INVINCIBILITY_DURATION, JUMP_FORCE, PLAYER_SIZE,
+    BLOCK_OFFSET, DEBUG_PLAYER_RECT, GRAVITY, INVINCIBILITY_DURATION, JUMP_FORCE, PLAYER_SIZE,
     PLAYER_SPEED, CUBE_THROW_SPEED,
 };
 use crate::core::controls::ControlScheme;
@@ -167,6 +167,13 @@ impl Player {
                 crate::render::assets::PLAYER_JUMP_TRIM,
             ),
         }
+
+        // Debug overlay: the initial rectangle (red) and the sprite box
+        // (yellow), so the alignment can be inspected in game.
+        if DEBUG_PLAYER_RECT {
+            draw_debug_box(rect, 2.0, RED);
+            draw_debug_box(dest, 1.0, YELLOW);
+        }
     }
 
     /// Handles player interactions with cubes and blocks (grabbing, dropping,
@@ -250,4 +257,12 @@ impl Player {
             }
         }
     }
+}
+/// Draws a rectangle outline with four thin filled rectangles (reliable
+/// under the game camera, unlike draw_rectangle_lines here).
+fn draw_debug_box(r: Rect, thickness: f32, color: Color) {
+    draw_rectangle(r.x, r.y, r.w, thickness, color); // top
+    draw_rectangle(r.x, r.bottom() - thickness, r.w, thickness, color); // bottom
+    draw_rectangle(r.x, r.y, thickness, r.h, color); // left
+    draw_rectangle(r.right() - thickness, r.y, thickness, r.h, color); // right
 }
