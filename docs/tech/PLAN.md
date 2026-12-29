@@ -29,6 +29,7 @@ bilan technique (`docs/tech/`) et sa page utilisateur (`docs/user/`, français)
 | M7 | Menu + options (remapping, fullscreen), Game Over animé (ESC → menu), 6 niveaux | ✅ fait |
 | M8 | Rendu 16 bits : spritesheets procéduraux, palette fixe, tuiles dessinées | ✅ fait |
 | M9 | Retour à la calibration d'origine (niveaux ~4 écrans, grille par cellules, densité) + organisation `assets/` pour les futurs assets d'art | ✅ fait |
+| M10 | Revert gameplay : caméra/physique/couleurs/niveaux d'origine (undo M8-M9 gameplay), menu et files conservés | ✅ fait |
 
 ## Bilan M2 — Porte et niveaux
 
@@ -143,6 +144,32 @@ plus vides que le niveau d'origine ; la mesure et la densité d'obstacles
   famille) ; le rendu ne demande que des frames nommés à l'atlas, donc les
   vrais assets remplaceront le placeholder procédural sans toucher au reste
   du code. Aucun asset n'est ajouté pour l'instant.
+
+## Bilan M10 — Retour à la calibration d'origine (revert gameplay)
+
+Constat utilisateur : après M9, le jeu restait injouable — l'échelle à
+l'écran doublée (zoom « corrigé » de `1/rect` à `2/rect`), collisions
+tuiles différentes des collisions d'origine, couleurs/sprites ajoutés.
+Revert du gameplay vers le code calibré d'origine (`caa2eb1`) :
+
+- **Caméra** : zoom d'origine `1/rect` (vue à demi-échelle, seuils de scroll
+  d'origine) — le « correctif » `2/rect` doublait vitesse et distances
+  perçues ; le code caméra (seuils `SCREEN_QUARTER_*`, clamps) est celui
+  d'origine.
+- **Physique** : résolutions de collisions d'origine (rectangles :
+  plateformes un-voie, sol/plafond/murs, blocs) — la tilemap et sa
+  collision `resolve_body` sont supprimées.
+- **Niveaux** : construction d'origine appliquée aux données du fichier
+  (plateformes 200×20 par cellule d'écran 1024×768, bornes 50 px, une clé
+  par cellule, porte au centre, spawns aléatoires avec zone de sécurité
+  joueur) ; le fichier RON ne garde que `screen_cols/rows` et les
+  comptages cubes/blocs/baddies.
+- **Rendu** : rectangles aux couleurs d'origine (fond noir, bornes jaunes,
+  plateformes vertes, cubes bleu/jaune/rouge…) ; le spritesheet procédural
+  et la palette ajoutés en M8 sont supprimés.
+- Conservés : menu/options (remapping, fullscreen), Game Over animé
+  (ESC → menu), score/vies/porte, stockage des niveaux en fichiers.
+- Tests : 12 (léthalités 6, niveau 4, loader 2).
 
 ## Jalons suivants (non planifiés)
 

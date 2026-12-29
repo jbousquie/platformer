@@ -1,6 +1,7 @@
 # sprites/
 
-Répertoire réservé aux **assets d'art** future (voir
-[../README.md](../README.md)). Rien n'y est chargé pour l'instant : le rendu
-utilise un spritesheet procédural placeholder (`src/render/sprites.rs`) que
-ces assets remplaceront, sans toucher au reste du code.
+Assets d'art d'origine (knight, slimes, tileset, plateformes, pièce,
+fruits) — **pas encore branchés dans le code** : le jeu rend actuellement
+des rectangles aux couleurs d'origine. Voir
+[../README.md](../README.md) pour l'organisation et le point de branchement
+futur.

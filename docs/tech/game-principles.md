@@ -28,17 +28,26 @@ moving blocks. Small explosive cubes can be used as weapons by the player
 Levels are **data files**, not code: each level is a RON file stored in
 `assets/levels/` (loaded in filename order at startup — see
 [src/world/level_defs.rs](../../src/world/level_defs.rs)). A level file
-describes a **tilemap** (one character per tile: `.` empty, `#` solid ground,
-`=` one-way platform, `B` movable block) plus entity spawns (`Key`, `Cube`,
-`Block`, `Baddie`), the player spawn cell and the door cell. Adding a level
-means dropping a new file in that directory. There are currently **6 levels**.
+gives the level's size in **screen cells** (1024×768 px) and the counts of
+cubes / blocks / baddies; the runtime applies the original calibrated
+construction: three one-way 200×20 px platforms per cell at the original
+offsets, a map bounded by 50 px ground/ceiling/walls, one key per cell, the
+door at the center, and random spawns (blocks outside the player safe
+zone). Adding a level means dropping a new file in that directory. There
+are currently **6 levels**.
 
-Calibration (original level measure): a level is a grid of **screen cells**
-(1024×768 px = 32×24 tiles); each cell carries three one-way platforms at
-the original offsets, the map is bounded by 2-tile ground/ceiling/walls, one
-key sits per cell, the door at the center, and blocks/cubes/baddies spawn
-dense enough (≈ 5 blocks + 2 cubes + 2 baddies per cell) for the
-block-stacking climbs to work. Level 1 is ~4 screens, like the original.
+## Rendering and scale (calibration)
+
+- The game renders **flat-color rectangles** with the original palette
+  (black background, yellow bounds, green platforms, blue/yellow/red cubes,
+  white player, light-blue baddies, light-green keys, purple door).
+- The camera shows the level at **half scale** (zoom `1/rect`, original
+  scroll thresholds and clamps). This projection is part of the calibration:
+  do not change it, it is what makes the original speeds and distances feel
+  right.
+- The PNG art assets in `assets/sprites/` (knight, slimes, tileset,
+  platforms, coin) are **not wired yet**; they are reserved for a future
+  render pass (see [assets/README.md](../../assets/README.md)).
 
 ## Menu and options
 
@@ -150,18 +159,12 @@ colour, and the colour defines whether they are armed:
 
 ## Visual style (16-bit)
 
-- Fixed **master palette**: every pixel of every sprite is one of the colors
-  defined in [src/render/palette.rs](../../src/render/palette.rs) (a defined,
-  limited palette in the spirit of the 16-bit consoles); `'.'` is transparent.
-- **Procedural spritesheet**: sprites (player, baddies, cubes, keys, door,
-  blocks, tiles) are pixel art defined as ASCII grids in
-  [src/render/sprites.rs](../../src/render/sprites.rs), packed at startup
-  into a single texture and drawn with nearest-neighbor filtering (crisp
-  pixels); animations are frame cycles keyed off the global clock.
-- No external art assets: adding a sprite means adding an ASCII grid.
-  **Placeholder**: real assets will land in `assets/sprites/` (see
-  [assets/README.md](../../assets/README.md)) and replace this placeholder
-  without touching the rest of the code.
+- Flat-color rectangle rendering with the fixed original palette
+  (see `BACKGROUND_COLOR`, `BOUNDS_COLOR`, `PLATFORM_COLOR`, `CUBE_*` in
+  [src/core/constants.rs](../../src/core/constants.rs)).
+- Half-scale camera (zoom `1/rect`) — part of the original calibration.
+- The PNG assets in `assets/sprites/` are reserved for a future render
+  pass; no procedural art is generated.
 
 ## Lethality summary
 

@@ -17,9 +17,9 @@ at you.
     cannot be thrown.
 -   **Objective**: collect all keys — the exit door then appears — and reach
     it to go to the next level. The game has **6 levels** (data files in
-    `assets/levels/`, built on a tilemap); you have 3 lives, and you score
-    points for keys, baddie kills and level completions. On Game Over,
-    `ENTER` replays and `ESC` returns to the menu.
+    `assets/levels/`, built on the original screen-cell construction); you
+    have 3 lives, and you score points for keys, baddie kills and level
+    completions. On Game Over, `ENTER` replays and `ESC` returns to the menu.
 
 ## Documentation
 
@@ -58,10 +58,9 @@ which ends the level.
 
 ## License & Credits
 
-All in-game art is **procedural pixel art** generated from the fixed master
-palette (`src/render/palette.rs`, `src/render/sprites.rs`); there are no
-external art assets in the repository. The asset credits below are historical
-(reference packs from the early design phase).
+The game currently renders **flat-color rectangles** with a fixed palette;
+the CC0 sprite/font/sound assets below (in `assets/`) are the original
+assets, reserved for a future render pass and not loaded yet.
 
 ### LICENSE for all assets:
 

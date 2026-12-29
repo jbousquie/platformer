@@ -1,108 +1,150 @@
 //! Level module
 //!
-//! Builds the runtime game world from a [`LevelDef`] (a level data file):
-//! tilemap geometry, cubes, blocks, keys and the exit door. The same
-//! construction logic applies to every level — levels differ only by their
-//! data.
+//! This module defines the game world's structure and layout: the original
+//! construction algorithm (platforms per screen cell, bounded map, one key
+//! per cell, door at the center, random spawns with a player safe zone)
+//! applied to the numbers of a [`LevelDef`] data file.
 
-use crate::core::constants::{
-    DOOR_SIZE, KEY_SIZE, PLAYER_SIZE, TILE_SIZE,
-};
+use crate::core::constants::*;
 use crate::entities::block::Block;
 use crate::entities::cube::Cube;
 use crate::entities::door::Door;
 use crate::entities::key::Key;
-use crate::world::level_defs::{EntityKind, LevelDef, level_cols, level_rows, parse_tile_char};
-use crate::world::tilemap::{Tile, TileMap};
+use crate::world::level_defs::{LevelDef, SCREEN_HEIGHT, SCREEN_WIDTH};
 use macroquad::prelude::*;
+use macroquad::rand;
 
-/// Represents the game level: tilemap geometry, entities and the exit door.
+/// Represents the game level, including its boundaries, platforms and entities.
 pub struct Level {
     /// Level width in world units.
     pub width: f32,
     /// Level height in world units.
     pub height: f32,
-    /// Static geometry (ground, platforms); movable blocks are entities.
-    pub tilemap: TileMap,
+    pub ground: Rect,
+    pub ceiling: Rect,
+    pub left_wall: Rect,
+    pub right_wall: Rect,
+    pub platforms: Vec<Rect>,
     pub cubes: Vec<Cube>,
     pub blocks: Vec<Block>,
     pub keys: Vec<Key>,
     pub total_keys: u32,
     pub door: Door,
-    /// Resolved player spawn position (top-left corner), snapped to a
-    /// standable cell of the tilemap.
-    pub player_spawn: Vec2,
 }
 
 impl Level {
-    /// Creates a new level from a definition: parses the tile grid, spawns
-    /// the entities and resolves the player spawn cell.
+    /// Creates a new level from a definition, populating it with platforms
+    /// and defining its boundaries (original layout algorithm).
     pub fn new(def: &LevelDef) -> Self {
-        let cols = level_cols(def);
-        let rows = level_rows(def);
-        let mut tilemap = TileMap::new(cols, rows, TILE_SIZE);
-        let mut blocks = vec![];
+        let width = def.screen_cols as f32 * SCREEN_WIDTH;
+        let height = def.screen_rows as f32 * SCREEN_HEIGHT;
 
-        // --- Tile grid + 'B' block spawns ---
-        for (row, line) in def.tiles.iter().enumerate() {
-            for (col, ch) in line.chars().enumerate() {
-                if ch == 'B' {
-                    // Movable block: entity, the static cell stays empty.
-                    blocks.push(Block::new(tile_pos(col as i32, row as i32)));
-                    continue;
-                }
-                match parse_tile_char(ch) {
-                    Some(tile) => tilemap.set(col as i32, row as i32, tile),
-                    None => panic!(
-                        "level `{}`: unknown tile character '{ch}' at ({col}, {row})",
-                        def.name
-                    ),
+        // --- Platforms: three per screen cell, at the original offsets ---
+        let mut platforms = vec![];
+        for i in 0..def.screen_cols {
+            // columns
+            for j in 0..def.screen_rows {
+                // rows
+                let offset_x = i as f32 * SCREEN_WIDTH;
+                let offset_y = j as f32 * SCREEN_HEIGHT;
+
+                // Platform layout relative to a screen's top-left corner.
+                let base_platforms = vec![
+                    Rect::new(200., 120., 200., 20.),
+                    Rect::new(500., 360., 200., 20.),
+                    Rect::new(800., 568., 200., 20.),
+                ];
+
+                for platform in &base_platforms {
+                    platforms.push(Rect::new(
+                        offset_x + platform.x,
+                        offset_y + platform.y,
+                        platform.w,
+                        platform.h,
+                    ));
                 }
             }
         }
 
-        // --- Entity spawns from the file ---
+        // --- Cubes: scattered at random positions ---
         let mut cubes = vec![];
+        for _ in 0..def.cube_count {
+            cubes.push(Cube::new(vec2(
+                rand::gen_range(WALL_WIDTH, width - WALL_WIDTH - CUBE_SIZE),
+                rand::gen_range(CEILING_HEIGHT, height - GROUND_HEIGHT - CUBE_SIZE),
+            )));
+        }
+
+        // --- Blocks: random positions, outside the player safe zone ---
+        let mut blocks = vec![];
+        let player_spawn_rect = Rect::new(
+            PLAYER_SPAWN_X,
+            height - GROUND_HEIGHT - PLAYER_SIZE,
+            PLAYER_SIZE,
+            PLAYER_SIZE,
+        );
+        let safe_zone_margin = (PLAYER_SIZE * PLAYER_SAFE_ZONE_MULTIPLIER - PLAYER_SIZE) / 2.0;
+        let player_safe_zone = Rect::new(
+            player_spawn_rect.x - safe_zone_margin,
+            CEILING_HEIGHT,
+            player_spawn_rect.w + safe_zone_margin * 2.0,
+            height - GROUND_HEIGHT - CEILING_HEIGHT,
+        );
+
+        for _ in 0..def.block_count {
+            let mut block_pos;
+            loop {
+                block_pos = vec2(
+                    rand::gen_range(WALL_WIDTH, width - WALL_WIDTH - BLOCK_SIZE),
+                    rand::gen_range(CEILING_HEIGHT, height - GROUND_HEIGHT - BLOCK_SIZE),
+                );
+                let block_rect = Rect::new(block_pos.x, block_pos.y, BLOCK_SIZE, BLOCK_SIZE);
+                if !block_rect.overlaps(&player_safe_zone) {
+                    break;
+                }
+            }
+            blocks.push(Block::new(block_pos));
+        }
+
+        // --- Keys: one per screen cell, near the top-right corner ---
         let mut keys = vec![];
-        for spawn in &def.entities {
-            let pos = tile_pos(spawn.tile.0, spawn.tile.1);
-            match spawn.kind {
-                EntityKind::Cube => cubes.push(Cube::new(pos)),
-                EntityKind::Block => blocks.push(Block::new(pos)),
-                EntityKind::Key => keys.push(Key::new(pos, KEY_SIZE)),
-                // Baddies are owned by the game, not by the level.
-                EntityKind::Baddie => {}
+        let key_size = PLAYER_SIZE * 1.2;
+        for i in 0..def.screen_cols {
+            // columns
+            for j in 0..def.screen_rows {
+                // rows
+                let offset_x = i as f32 * SCREEN_WIDTH;
+                let offset_y = j as f32 * SCREEN_HEIGHT;
+                keys.push(Key::new(
+                    vec2(
+                        offset_x + SCREEN_WIDTH * 0.95 - key_size / 2.0,
+                        offset_y + SCREEN_HEIGHT * 0.15 - key_size / 2.0,
+                    ),
+                    key_size,
+                ));
             }
         }
         let total_keys = keys.len() as u32;
 
-        // --- Door: anchored at the bottom-left of its tile cell ---
+        // --- Door: stands on the ground, at the horizontal center ---
         let door = Door::new(
-            vec2(
-                def.door.0 as f32 * TILE_SIZE,
-                (def.door.1 + 1) as f32 * TILE_SIZE - DOOR_SIZE,
-            ),
+            vec2(width / 2. - DOOR_SIZE / 2., height - GROUND_HEIGHT - DOOR_SIZE),
             DOOR_SIZE,
         );
 
-        // --- Player spawn: snap to the nearest standable cell ---
-        let (spawn_col, spawn_row) = find_stand_cell(&tilemap, def.player_spawn.0, def.player_spawn.1);
-        let player_spawn = vec2(
-            spawn_col as f32 * TILE_SIZE + (TILE_SIZE - PLAYER_SIZE) / 2.,
-            (spawn_row + 1) as f32 * TILE_SIZE - PLAYER_SIZE,
-        );
-
-        let size = tilemap.size();
         Self {
-            width: size.x,
-            height: size.y,
-            tilemap,
+            width,
+            height,
+            ground: Rect::new(0., height - GROUND_HEIGHT, width, GROUND_HEIGHT),
+            ceiling: Rect::new(0., 0., width, CEILING_HEIGHT),
+            left_wall: Rect::new(0., 0., WALL_WIDTH, height),
+            right_wall: Rect::new(width - WALL_WIDTH, 0., WALL_WIDTH, height),
+            platforms,
             cubes,
             blocks,
             keys,
             total_keys,
             door,
-            player_spawn,
         }
     }
 
@@ -111,102 +153,97 @@ impl Level {
         self.keys.is_empty()
     }
 
-    /// Draws the level: tilemap first, then entities, then the door (only
-    /// once every key has been collected).
+    /// Draws the level, including boundaries, platforms and entities.
     pub fn draw(&self) {
-        self.tilemap.draw();
+        // Draw bounds
+        draw_rectangle(
+            self.ground.x,
+            self.ground.y,
+            self.ground.w,
+            self.ground.h,
+            BOUNDS_COLOR,
+        );
+        draw_rectangle(
+            self.ceiling.x,
+            self.ceiling.y,
+            self.ceiling.w,
+            self.ceiling.h,
+            BOUNDS_COLOR,
+        );
+        draw_rectangle(
+            self.left_wall.x,
+            self.left_wall.y,
+            self.left_wall.w,
+            self.left_wall.h,
+            BOUNDS_COLOR,
+        );
+        draw_rectangle(
+            self.right_wall.x,
+            self.right_wall.y,
+            self.right_wall.w,
+            self.right_wall.h,
+            BOUNDS_COLOR,
+        );
 
+        // Draw platforms
+        for platform in &self.platforms {
+            draw_rectangle(
+                platform.x,
+                platform.y,
+                platform.w,
+                platform.h,
+                PLATFORM_COLOR,
+            );
+        }
+
+        // Draw blocks
         for block in &self.blocks {
             block.draw();
         }
+
+        // Draw keys
         for key in &self.keys {
             key.draw();
         }
+
+        // Draw cubes
         for cube in &self.cubes {
             cube.draw();
         }
 
+        // The door only appears once all keys have been collected.
         if self.door_armed() {
             self.door.draw();
         }
     }
 }
 
-/// Top-left world position of a tile cell.
-fn tile_pos(col: i32, row: i32) -> Vec2 {
-    vec2(col as f32 * TILE_SIZE, row as f32 * TILE_SIZE)
-}
-
-/// Finds the cell `(col, row)` to spawn the player in: the given cell if it
-/// is standable (empty with a solid or platform below), otherwise the closest
-/// standable cell in the same column (up first, then down).
-fn find_stand_cell(map: &TileMap, col: i32, row: i32) -> (i32, i32) {
-    let standable = |r: i32| {
-        map.get(col, r) == Tile::Empty && map.standable_at(col, r + 1)
-    };
-    if standable(row) {
-        return (col, row);
-    }
-    for r in (0..row).rev() {
-        if standable(r) {
-            return (col, r);
-        }
-    }
-    for r in (row + 1)..map.rows as i32 {
-        if standable(r) {
-            return (col, r);
-        }
-    }
-    (col, row)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::world::level_defs::EntitySpawn;
 
-    /// A small 8x6 level used by the tests below.
     fn test_def() -> LevelDef {
         LevelDef {
             name: "Test".to_string(),
-            tiles: vec![
-                "........".to_string(),
-                "........".to_string(),
-                "..=.....".to_string(),
-                "........".to_string(),
-                "........".to_string(),
-                "########".to_string(),
-            ],
-            player_spawn: (1, 4),
-            door: (6, 4),
-            entities: vec![
-                EntitySpawn { kind: EntityKind::Key, tile: (2, 2) },
-                EntitySpawn { kind: EntityKind::Cube, tile: (4, 4) },
-                EntitySpawn { kind: EntityKind::Block, tile: (5, 4) },
-                EntitySpawn { kind: EntityKind::Baddie, tile: (3, 4) },
-            ],
+            screen_cols: 2,
+            screen_rows: 2,
+            cube_count: 2,
+            block_count: 2,
+            baddie_count: 1,
         }
     }
 
     #[test]
-    fn level_sizes_follow_the_tile_grid() {
+    fn level_sizes_follow_definition() {
         let level = Level::new(&test_def());
-        assert_eq!(level.width, 8. * TILE_SIZE);
-        assert_eq!(level.height, 6. * TILE_SIZE);
-        assert_eq!(level.tilemap.get(0, 5), Tile::Ground);
-        assert_eq!(level.tilemap.get(2, 2), Tile::Platform);
-        assert_eq!(level.tilemap.get(0, 0), Tile::Empty);
-    }
-
-    #[test]
-    fn block_characters_spawn_block_entities() {
-        let mut def = test_def();
-        def.tiles[4] = "....B...".to_string();
-        let level = Level::new(&def);
-        // 'B' cell: one entity block from the grid + the one from `entities`.
+        assert_eq!(level.width, 2. * SCREEN_WIDTH);
+        assert_eq!(level.height, 2. * SCREEN_HEIGHT);
+        // One key per screen cell, three platforms per cell.
+        assert_eq!(level.keys.len(), level.total_keys as usize);
+        assert_eq!(level.keys.len(), 4);
+        assert_eq!(level.platforms.len(), 12);
+        assert_eq!(level.cubes.len(), 2);
         assert_eq!(level.blocks.len(), 2);
-        assert_eq!(level.tilemap.get(4, 4), Tile::Empty);
-        assert_eq!(level.blocks[0].position, tile_pos(4, 4));
     }
 
     #[test]
@@ -218,24 +255,26 @@ mod tests {
     }
 
     #[test]
-    fn player_spawn_snaps_to_standable_cell() {
+    fn door_stands_on_the_ground_inside_the_level() {
         let level = Level::new(&test_def());
-        // Spawn (1, 4): empty cell right above the ground row 5; the player
-        // stands with its feet at the bottom of that cell.
-        assert_eq!(level.player_spawn.y + PLAYER_SIZE, 5. * TILE_SIZE);
-
-        // A spawn inside solid ground snaps up to the cell above it.
-        let mut def = test_def();
-        def.player_spawn = (1, 5);
-        let level = Level::new(&def);
-        assert_eq!(level.player_spawn.y + PLAYER_SIZE, 5. * TILE_SIZE);
+        let door = level.door.rect;
+        assert_eq!(door.bottom(), level.ground.y);
+        assert!(door.x >= level.left_wall.right());
+        assert!(door.right() <= level.right_wall.left());
     }
 
     #[test]
-    fn door_anchors_at_the_bottom_left_of_its_cell() {
+    fn blocks_stay_out_of_the_player_safe_zone() {
         let level = Level::new(&test_def());
-        // Door cell (6, 4): bottom of the cell = top of the ground row 5.
-        assert_eq!(level.door.rect.bottom(), 5. * TILE_SIZE);
-        assert_eq!(level.door.rect.left(), 6. * TILE_SIZE);
+        let margin = (PLAYER_SIZE * PLAYER_SAFE_ZONE_MULTIPLIER - PLAYER_SIZE) / 2.0;
+        let safe = Rect::new(
+            PLAYER_SPAWN_X - margin,
+            CEILING_HEIGHT,
+            PLAYER_SIZE + margin * 2.0,
+            level.height - GROUND_HEIGHT - CEILING_HEIGHT,
+        );
+        for block in &level.blocks {
+            assert!(!block.rect().overlaps(&safe));
+        }
     }
 }

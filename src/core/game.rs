@@ -8,8 +8,8 @@ use std::time::Instant;
 use macroquad::prelude::*;
 
 use crate::core::constants::{
-    BACKGROUND_COLOR, BLOCK_OFFSET, HELD_BLOCK_OFFSET, SCORE_PER_BADDIE, SCORE_PER_KEY,
-    SCORE_PER_LEVEL, START_LIVES, TILE_SIZE,
+    BACKGROUND_COLOR, BLOCK_OFFSET, GROUND_HEIGHT, HELD_BLOCK_OFFSET, PLAYER_SIZE,
+    PLAYER_SPAWN_X, SCORE_PER_BADDIE, SCORE_PER_KEY, SCORE_PER_LEVEL, START_LIVES,
 };
 use crate::core::controls::ControlScheme;
 use crate::core::states::GameState;
@@ -21,7 +21,8 @@ use crate::systems::{lethality, physics};
 use crate::ui::gui::{Gui, HudInfo};
 use crate::world::camera::Camera;
 use crate::world::level::Level;
-use crate::world::level_defs::{EntityKind, LevelDef, LEVEL_DIR, load_levels};
+use crate::world::level_defs::{LevelDef, LEVEL_DIR, load_levels};
+use ::rand::{rng, RngExt};
 
 /// Number of frames between two console FPS logs.
 const FPS_LOG_INTERVAL_FRAMES: u32 = 1000;
@@ -122,24 +123,24 @@ impl Game {
     fn build_current_level(&mut self) {
         let def = &self.levels[self.level_index];
         let level = Level::new(def);
+        let spawn = self.spawn_position_for(&level);
 
-        // Baddies are owned by the game; their spawn cells come from the file.
-        let baddies: Vec<Baddie> = def
-            .entities
-            .iter()
-            .filter(|spawn| spawn.kind == EntityKind::Baddie)
-            .map(|spawn| {
-                Baddie::new(vec2(
-                    spawn.tile.0 as f32 * TILE_SIZE,
-                    spawn.tile.1 as f32 * TILE_SIZE,
-                ))
-            })
-            .collect();
+        let mut baddies = Vec::new();
+        for _ in 0..def.baddie_count {
+            let x = rng().random_range(0.0..level.width);
+            let y = level.height / 2.0;
+            baddies.push(Baddie::new(vec2(x, y)));
+        }
 
-        self.player = Player::new(level.player_spawn);
-        self.camera = Camera::new(level.width, level.height);
-        self.baddies = baddies;
         self.level = level;
+        self.player = Player::new(spawn);
+        self.camera = Camera::new(self.level.width, self.level.height);
+        self.baddies = baddies;
+    }
+
+    /// Spawn position of the player on a freshly built level.
+    fn spawn_position_for(&self, level: &Level) -> Vec2 {
+        vec2(PLAYER_SPAWN_X, level.height - GROUND_HEIGHT - PLAYER_SIZE)
     }
 
     /// Starts a fresh run (score, lives, first level) from the menu or after
@@ -193,7 +194,7 @@ impl Game {
                 None => {}
             }
 
-            self.player.respawn(self.level.player_spawn);
+            self.player.respawn(self.spawn_position_for(&self.level));
         } else {
             self.lives = 0;
             let rect = self.player.rect();
@@ -234,21 +235,32 @@ impl Game {
 
         physics::resolve_player_collisions(
             &mut self.player,
-            &self.level.tilemap,
+            &self.level.platforms,
+            &self.level.cubes,
             &self.level.blocks,
+            &self.level.ground,
+            &self.level.left_wall,
+            &self.level.right_wall,
+            &self.level.ceiling,
         );
     }
 
     /// Handles the updates and physics for all non-character objects in the
     /// world (cubes and blocks).
     fn update_world_objects(&mut self, dt: f32) {
-        // Update cubes: gravity and tilemap/block collisions, or follow the
-        // carrier while hooked.
+        // Update cubes: gravity and collisions, or follow the carrier while hooked.
         for (i, cube) in self.level.cubes.iter_mut().enumerate() {
             if cube.state != CubeState::Hooked {
                 if !cube.on_ground {
                     cube.update(dt);
-                    physics::resolve_cube_collisions(cube, &self.level.tilemap, &self.level.blocks);
+                    physics::resolve_cube_collisions(
+                        cube,
+                        &self.level.platforms,
+                        &self.level.blocks,
+                        &self.level.ground,
+                        &self.level.left_wall,
+                        &self.level.right_wall,
+                    );
                 }
             } else {
                 let mut is_held = false;
@@ -286,9 +298,12 @@ impl Game {
                     block.update(dt);
                     physics::resolve_block_collisions(
                         block,
-                        &self.level.tilemap,
+                        &self.level.platforms,
                         blocks_before,
                         blocks_after,
+                        &self.level.ground,
+                        &self.level.left_wall,
+                        &self.level.right_wall,
                     );
                 }
             } else {
@@ -307,9 +322,13 @@ impl Game {
             baddie.process_interactions(&mut self.level.cubes, self.player.position);
             physics::resolve_baddie_collisions(
                 baddie,
-                &self.level.tilemap,
+                &self.level.platforms,
                 &mut self.level.blocks,
                 &mut self.level.cubes,
+                &self.level.ground,
+                &self.level.left_wall,
+                &self.level.right_wall,
+                &self.level.ceiling,
             );
         }
 
@@ -415,13 +434,10 @@ impl Game {
                 self.camera.rect.x + self.camera.rect.w / 2.,
                 self.camera.rect.y + self.camera.rect.h / 2.,
             ),
-            // macroquad maps `rect` to the whole screen with a 2/rect zoom
-            // (see `Camera2D::from_display_rect`); 1/rect showed half the
-            // rect and left black bands outside the level.
-            zoom: vec2(
-                2. / self.camera.rect.w,
-                2. / self.camera.rect.h,
-            ),
+            // Original camera mapping: the level is shown at half scale, as
+            // in the hand-calibrated version (do not "fix" this to 2/rect —
+            // it doubles the apparent speed and distance on screen).
+            zoom: vec2(1. / self.camera.rect.w, 1. / self.camera.rect.h),
             ..Default::default()
         });
 

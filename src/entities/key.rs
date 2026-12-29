@@ -2,6 +2,7 @@
 //!
 //! This module defines the collectible keys placed in the level.
 
+use crate::core::constants::KEY_COLOR;
 use macroquad::prelude::*;
 
 /// Represents a collectible key in the game world.
@@ -17,14 +18,8 @@ impl Key {
         }
     }
 
-    /// Draws the key on the screen (two-frame sparkle).
+    /// Draws the key on the screen.
     pub fn draw(&self) {
-        let frame = crate::render::sprites::anim("key", 2, 3.0);
-        crate::render::sprites::atlas().draw(
-            &frame,
-            vec2(self.rect.x, self.rect.y),
-            vec2(self.rect.w, self.rect.h),
-            false,
-        );
+        draw_rectangle(self.rect.x, self.rect.y, self.rect.w, self.rect.h, KEY_COLOR);
     }
 }

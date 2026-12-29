@@ -13,25 +13,25 @@ stale_after: 2027-12-29
 
 # Architecture du projet
 
-## Arborescence (réalisée aux jalons M4 → M7)
+## Arborescence (réalisée aux jalons M4 → M10)
 
 ```
 src/
 ├── main.rs                 entrée macroquad + déclaration des modules
-├── assets/levels/          (répertoire de données, hors src/) fichiers de
-│                           niveaux RON, un par niveau, triés par nom
+├── assets/                 (répertoire de données, hors src/) niveaux RON,
+│                           sprites/fonts/sounds d'origine (voir assets/README)
 ├── core/                   état et flux du jeu
 │   ├── game.rs             struct Game (état global), boucle, transitions de
 │   │                       niveau, respawn, score
 │   ├── states.rs           enum GameState { Menu, Playing, GameOver, Victory }
 │   ├── controls.rs         ControlScheme : 4 actions re-mappables
-│   └── constants.rs        toutes les constantes de gameplay (tailles, vitesses,
-│                           couleurs, score, vies, TILE_SIZE)
+│   └── constants.rs        constantes de gameplay d'origine (tailles, vitesses,
+│                           couleurs, bornes 50 px, score, vies)
 ├── world/                  le monde
 │   ├── level.rs            construction du runtime Level depuis un LevelDef
-│   │                       (+ tests : grille, spawn, porte armée)
+│   │                       (algorithme d'origine : plateformes par cellule,
+│   │                       bornes, clés, porte, spawns aléatoires) (+ tests)
 │   ├── level_defs.rs       format des niveaux + loader RON (+ tests)
-│   ├── tilemap.rs          grille de tuiles : collision AABB + rendu
 │   └── camera.rs           caméra qui suit le joueur, bornée au niveau
 ├── entities/               les objets du monde
 │   ├── player.rs           joueur : état, physique d'entrée, grab/lancer,
@@ -43,15 +43,10 @@ src/
 │   ├── key.rs              clés collectibles
 │   └── door.rs             porte de sortie (apparaît quand plus de clé)
 ├── systems/                les règles appliquées chaque frame
-│   ├── physics.rs          résolutions de collisions (joueur, baddies, cubes,
-│   │                       blocs) contre la tilemap et les entités
+│   ├── physics.rs          résolutions de collisions d'origine (rectangles :
+│   │                       joueur, baddies, cubes, blocs)
 │   └── lethality.rs        règles de mort en fonctions pures testables
 │                           (+ tests)
-├── render/                 le rendu 16 bits
-│   ├── palette.rs          palette maîtresse fixe : un caractère de pixel =
-│   │                       une couleur (le '.' est transparent)
-│   └── sprites.rs          spritesheet procédural : pixel art ASCII packé
-│                           dans une seule texture (filtrage Nearest)
 └── ui/                     l'interface
     ├── gui.rs              HUD (niveau, clés, score, vies, état de la porte)
     ├── menu.rs             menu titre + options (remapping, fullscreen)
@@ -61,41 +56,39 @@ src/
 
 ## Les niveaux sont des données
 
-Chaque niveau vit dans `assets/levels/NN_nom.ron` et décrit :
+Chaque niveau vit dans `assets/levels/NN_nom.ron` et décrit la mesure du
+niveau d'origine par ses seuls nombres : `name`, taille en **cellules
+écran** (`screen_cols`, `screen_rows` de 1024×768 px) et comptages
+(`cube_count`, `block_count`, `baddie_count`). La construction runtime
+(`world::level::Level`) applique l'algorithme calibré d'origine :
 
-- une **tilemap** : une chaîne de caractères par rangée (`.` vide, `#` sol
-  solide, `=` plate-forme un-voie, `B` bloc mobile → entité) ;
-- des **spawns d'entités** : `Key`, `Cube`, `Block`, `Baddie` avec leur
-  cellule de tuile ;
-- la cellule d'**apparition du joueur** (recalée sur la première cellule
-  praticable de la colonne) et la cellule de la **porte**.
+- 3 plate-formes un-voie **200×20 px par cellule**, aux offsets d'origine
+  `(200,120)`, `(500,360)`, `(800,568)` ;
+- carte bornée : sol / plafond / murs de **50 px** ;
+- **une clé par cellule** (coin haut-droit), porte au centre sur le sol ;
+- cubes/blocs/blocs épars en positions aléatoires, les blocs hors zone de
+  sécurité du joueur ; baddies répartis en hauteur.
 
-Ajouter un niveau = ajouter un fichier ; le loader
-(`world::level_defs::load_levels`) lit le répertoire au démarrage et le tri
-par nom donne l'ordre de progression. La même logique de niveau (`Level`,
-physique, léthalités) s'applique à tous : seule la donnée change.
+Ajouter un niveau = ajouter un fichier ; le loader lit le répertoire au
+démarrage, le tri par nom donne l'ordre de progression.
 
-### Grille de calibration (mesure d'origine)
+### Échelle et caméra (calibration)
 
-Les niveaux suivent la grille du niveau d'origine, calibrée pour être
-jouable : une **cellule écran** = 32×24 tuiles (1024×768 px) ; chaque
-cellule porte **3 plate-formes un-voie** (offsets tuile `(6,4)`, `(16,11)`,
-`(25,18)`, 6 tuiles de large), la carte est bornée par 2 tuiles de sol /
-plafond / murs, **une clé par cellule**, la porte au centre, et les
-blocs/cubes/baddies sont denses (≈ 5 blocs + 2 cubes + 2 baddies par
-cellule) pour que les montées en empilant les blocs fonctionnent. Les
-tailles d'entités restent celles d'origine (`BLOCK_SIZE` et `KEY_SIZE` =
-`PLAYER_SIZE × 1.2`, cubes 25 px, baddies 40 px) : les entités ne sont pas
-alignées sur les tuiles, seule la géométrie l'est.
+La caméra d'origine affiche le niveau à **demi-échelle** (zoom `1/rect`,
+seuils de scroll `SCREEN_QUARTER_*`, clamps aux bornes du niveau) : c'est
+cette projection qui rend les vitesses et distances d'origine jouables. Ne
+pas la « corriger » : un zoom `2/rect` doublerait tout ce qui est perçu à
+l'écran.
 
 ## Organisation des assets
 
-`assets/` contient les données chargées au démarrage : `levels/` (fichiers
-RON) et `sprites/` (**réservé** : futurs assets d'art — manifest + PNG par
-famille, voir [assets/README.md](../../assets/README.md)). Le rendu demande
-à l'atlas des frames nommés (`player_run0`, `cube_idle`, …) : les vrais
-assets remplaceront le placeholder procédural de `render/sprites.rs` sans
-toucher au reste du code.
+`assets/` contient les données chargées ou futures : `levels/` (fichiers
+RON, ci-dessus) ; `sprites/`, `fonts/`, `sounds/` contiennent les **assets
+d'origine** (knight, slimes, tileset, plateformes, pièce, fruits, police
+pixel, effets sonores — voir [assets/README.md](../../assets/README.md)).
+Ils ne sont pas encore branchés dans le code : le rendu actuel utilise des
+rectangles aux couleurs d'origine ; le branchement des sprites remplacera
+ce rendu sans toucher aux règles de jeu.
 
 ## Flux par frame
 
