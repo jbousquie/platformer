@@ -11,13 +11,32 @@ applies the original calibrated construction (platforms per cell, bounded
 map, one key per cell, door at center, random spawns). See
 [src/world/level_defs.rs](../src/world/level_defs.rs) for the exact format.
 
-## `sprites/`, `fonts/`, `sounds/` — original assets, not wired yet
+## `pack/` — wired in (32×32-style assets)
 
-These directories hold the **original CC0 assets** (credits in
-`LICENSE & CREDITS.txt` and the root README): knight, slimes, world
-tileset, platforms, coin, fruit spritesheets, a pixel font and sound
-effects. They are **not loaded by the code yet**: the game currently
-renders flat-color rectangles with the original palette. When a render
-pass wires them in, this is the seam to use — entities keep their physics
-and rules, only the drawing changes (nearest-neighbor sampling for the
-pixel-art look).
+Used by `src/render/assets.rs`:
+
+- `pack/Player/Player_Idle.png` (4 frames 32×40), `Player_run.png`
+  (8 frames 30×40), `Player_jump.png` (1 frame): player animation;
+- `pack/Tileset/Tileset.png` (32×32 cells): grass-topped dirt (ground,
+  platforms), dirt (ceiling), stone (walls);
+- `pack/Background/Background.png` (160×480): screen-space background
+  strip, tiled horizontally.
+
+Sprites are **fitted inside the current rectangles preserving their ratio**
+(contain, centered): physics dimensions and ratios are untouched.
+Frame grids live in `src/render/assets.rs` (constants `PLAYER_IDLE`,
+`PLAYER_RUN`, `PLAYER_JUMP`, `TILE_*`).
+
+## `mellow/` — reserved
+
+Additional tileset/parallax pack (Mellow Platformer): not wired yet, kept
+as an alternative art source.
+
+## `fonts/`, `sounds/` — not wired yet
+
+Pixel font and sound effects, present in the repo but not loaded by the
+code yet.
+
+The former `sprites/` directory (knight, slimes, tileset, coin…) was
+removed by the developer when `pack/` landed; baddies currently render as
+flat-color rectangles (no enemy sprite in `pack/`).

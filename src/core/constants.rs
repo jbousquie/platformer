@@ -56,11 +56,8 @@ pub const SCORE_PER_BADDIE: u32 = 50;
 pub const SCORE_PER_LEVEL: u32 = 500;
 
 // --- Colors
-pub const PLAYER_COLOR: Color = Color::new(1.0, 1.0, 1.0, 1.0); // WHITE
 pub const BADDIE_COLOR: Color = Color::new(0.5, 0.5, 1.0, 1.0); // Light Blue
 pub const BACKGROUND_COLOR: Color = Color::new(0.0, 0.0, 0.0, 1.0); // BLACK
-pub const BOUNDS_COLOR: Color = Color::new(1.0, 1.0, 0.0, 1.0); // YELLOW
-pub const PLATFORM_COLOR: Color = Color::new(0.0, 1.0, 0.0, 1.0); // GREEN
 pub const CUBE_IDLE_COLOR: Color = Color::new(0.0, 0.0, 1.0, 1.0); // BLUE
 pub const CUBE_HOOKED_COLOR: Color = Color::new(1.0, 1.0, 0.0, 1.0); // YELLOW
 pub const CUBE_THROWN_COLOR: Color = Color::new(1.0, 0.0, 0.0, 1.0); // RED

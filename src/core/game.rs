@@ -429,6 +429,9 @@ impl Game {
     fn draw_playing(&self) {
         clear_background(BACKGROUND_COLOR);
 
+        // Background strip in screen space (behind the level camera).
+        crate::render::assets::assets().draw_background();
+
         set_camera(&macroquad::prelude::Camera2D {
             target: vec2(
                 self.camera.rect.x + self.camera.rect.w / 2.,

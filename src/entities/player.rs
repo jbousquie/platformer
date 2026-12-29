@@ -3,7 +3,7 @@
 //! This module defines the player's behavior and properties.
 
 use crate::core::constants::{
-    BLOCK_OFFSET, GRAVITY, INVINCIBILITY_DURATION, JUMP_FORCE, PLAYER_COLOR, PLAYER_SIZE,
+    BLOCK_OFFSET, GRAVITY, INVINCIBILITY_DURATION, JUMP_FORCE, PLAYER_SIZE,
     PLAYER_SPEED, CUBE_THROW_SPEED,
 };
 use crate::core::controls::ControlScheme;
@@ -124,13 +124,34 @@ impl Player {
         if self.invincible() && ((self.invincibility_timer * 10.0) as u32) % 2 == 1 {
             return;
         }
-        draw_rectangle(
-            self.position.x,
-            self.position.y,
-            self.size.x,
-            self.size.y,
-            PLAYER_COLOR,
-        );
+        // Animated frames per state; the pack sprite is fitted inside the
+        // player rectangle without distortion (see render::assets).
+        let assets = crate::render::assets::assets();
+        let rect = self.rect();
+        let now = get_time() as f32;
+        match self.state {
+            PlayerState::Idle => assets.draw_strip_frame(
+                &assets.idle,
+                crate::render::assets::PLAYER_IDLE,
+                (now * 4.0) as usize,
+                rect,
+                !self.facing_right,
+            ),
+            PlayerState::Run => assets.draw_strip_frame(
+                &assets.run,
+                crate::render::assets::PLAYER_RUN,
+                (now * 10.0) as usize,
+                rect,
+                !self.facing_right,
+            ),
+            PlayerState::Jump | PlayerState::Fall => assets.draw_strip_frame(
+                &assets.jump,
+                crate::render::assets::PLAYER_JUMP,
+                0,
+                rect,
+                !self.facing_right,
+            ),
+        }
     }
 
     /// Handles player interactions with cubes and blocks (grabbing, dropping,

@@ -47,6 +47,10 @@ src/
 │   │                       joueur, baddies, cubes, blocs)
 │   └── lethality.rs        règles de mort en fonctions pures testables
 │                           (+ tests)
+├── render/                 le rendu par assets
+│   └── assets.rs           chargement des textures `assets/pack/`, grilles
+│                           de frames, ajustement « contain » des sprites
+│                           dans les rectangles actuels (ratios préservés)
 └── ui/                     l'interface
     ├── gui.rs              HUD (niveau, clés, score, vies, état de la porte)
     ├── menu.rs             menu titre + options (remapping, fullscreen)
@@ -82,13 +86,12 @@ l'écran.
 
 ## Organisation des assets
 
-`assets/` contient les données chargées ou futures : `levels/` (fichiers
-RON, ci-dessus) ; `sprites/`, `fonts/`, `sounds/` contiennent les **assets
-d'origine** (knight, slimes, tileset, plateformes, pièce, fruits, police
-pixel, effets sonores — voir [assets/README.md](../../assets/README.md)).
-Ils ne sont pas encore branchés dans le code : le rendu actuel utilise des
-rectangles aux couleurs d'origine ; le branchement des sprites remplacera
-ce rendu sans toucher aux règles de jeu.
+`assets/` contient les données et les art : `levels/` (fichiers RON,
+ci-dessus) ; `pack/` **branché** (sheets joueur, tileset, fond — voir
+`src/render/assets.rs`) ; `mellow/`, `fonts/`, `sounds/` réservés (pas
+encore chargés). Les sprites sont ajustés dans les rectangles physiques
+actuels sans déformation ; les rectangles et ratios de gameplay ne
+changent pas quand on ajoute un asset.
 
 ## Flux par frame
 

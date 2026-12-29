@@ -58,9 +58,11 @@ which ends the level.
 
 ## License & Credits
 
-The game currently renders **flat-color rectangles** with a fixed palette;
-the CC0 sprite/font/sound assets below (in `assets/`) are the original
-assets, reserved for a future render pass and not loaded yet.
+The player, terrain and background are drawn from the 32×32-style assets in
+`assets/pack/` (fitted inside the game rectangles without distortion);
+baddies/cubes/blocks/keys/door still render as flat-color rectangles.
+`assets/mellow/`, `assets/fonts/` and `assets/sounds/` are reserved for
+future passes. Credits for the asset packs:
 
 ### LICENSE for all assets:
 

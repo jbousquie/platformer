@@ -30,6 +30,7 @@ bilan technique (`docs/tech/`) et sa page utilisateur (`docs/user/`, français)
 | M8 | Rendu 16 bits : spritesheets procéduraux, palette fixe, tuiles dessinées | ✅ fait |
 | M9 | Retour à la calibration d'origine (niveaux ~4 écrans, grille par cellules, densité) + organisation `assets/` pour les futurs assets d'art | ✅ fait |
 | M10 | Revert gameplay : caméra/physique/couleurs/niveaux d'origine (undo M8-M9 gameplay), menu et files conservés | ✅ fait |
+| M11 | Branchement des assets `assets/pack/` (joueur, tileset, fond) avec ratios préservés | ✅ fait |
 
 ## Bilan M2 — Porte et niveaux
 
@@ -170,6 +171,24 @@ Revert du gameplay vers le code calibré d'origine (`caa2eb1`) :
 - Conservés : menu/options (remapping, fullscreen), Game Over animé
   (ESC → menu), score/vies/porte, stockage des niveaux en fichiers.
 - Tests : 12 (léthalités 6, niveau 4, loader 2).
+
+## Bilan M11 — Branchement des assets `pack/`
+
+- `src/render/assets.rs` charge une fois les textures du pack
+  (`Player_Idle/run/jump`, `Tileset`, `Background`) avec filtrage
+  `Nearest` ; grilles de frames en constantes documentées.
+- **Ratios et dimensions préservés** : chaque sprite est ajusté (« contain »,
+  centré) dans le rectangle physique actuel du joueur ; les tuiles sont
+  posées en cellules carrées (l'herbe ne se déforme pas) ; les rectangles
+  de collision ne bougent pas.
+- Terrain : sol = rangée de tuiles herbe/terre, plafond = terre, murs =
+  pierre, plate-formes = rangée herbe/terre à leur hauteur ; fond = bande
+  160×480 étalée en espace écran derrière la caméra.
+- Les baddies restent en rectangle de couleur d'origine (pas de sprite
+  ennemi dans le pack) ; l'ancien `assets/sprites/` a été supprimé par le
+  développeur, `assets/mellow/` reste réservé.
+- Tests : ajustement de rectangle (ratio + centrage) et grilles de frames
+  vs tailles des sheets — 15 tests au total.
 
 ## Jalons suivants (non planifiés)
 

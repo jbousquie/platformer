@@ -38,16 +38,16 @@ are currently **6 levels**.
 
 ## Rendering and scale (calibration)
 
-- The game renders **flat-color rectangles** with the original palette
-  (black background, yellow bounds, green platforms, blue/yellow/red cubes,
-  white player, light-blue baddies, light-green keys, purple door).
+- The player, the terrain and the background are drawn from the art assets
+  in `assets/pack/` (see `src/render/assets.rs`); **sprites are fitted
+  inside the current rectangles preserving their ratio** — physics
+  dimensions and ratios never change when assets are applied.
+- Baddies, cubes, blocks, keys and the door still render as flat-color
+  rectangles (no enemy/item sprite in the pack yet).
 - The camera shows the level at **half scale** (zoom `1/rect`, original
   scroll thresholds and clamps). This projection is part of the calibration:
   do not change it, it is what makes the original speeds and distances feel
   right.
-- The PNG art assets in `assets/sprites/` (knight, slimes, tileset,
-  platforms, coin) are **not wired yet**; they are reserved for a future
-  render pass (see [assets/README.md](../../assets/README.md)).
 
 ## Menu and options
 

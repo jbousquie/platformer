@@ -153,46 +153,40 @@ impl Level {
         self.keys.is_empty()
     }
 
-    /// Draws the level, including boundaries, platforms and entities.
+    /// Draws the level: tileset tiles on the bounds and platforms, then
+    /// the entities, then the door (only once all keys are collected).
     pub fn draw(&self) {
-        // Draw bounds
-        draw_rectangle(
-            self.ground.x,
-            self.ground.y,
-            self.ground.w,
+        let assets = crate::render::assets::assets();
+
+        // Bounds: grass-topped ground, stone ceiling and walls. Square
+        // cells keep the tile ratio; the rects keep their calibrated size.
+        assets.draw_tile_fill(
+            crate::render::assets::TILE_GRASS_TOP,
+            self.ground,
             self.ground.h,
-            BOUNDS_COLOR,
         );
-        draw_rectangle(
-            self.ceiling.x,
-            self.ceiling.y,
-            self.ceiling.w,
+        assets.draw_tile_fill(
+            crate::render::assets::TILE_DIRT,
+            self.ceiling,
             self.ceiling.h,
-            BOUNDS_COLOR,
         );
-        draw_rectangle(
-            self.left_wall.x,
-            self.left_wall.y,
+        assets.draw_tile_fill(
+            crate::render::assets::TILE_STONE,
+            self.left_wall,
             self.left_wall.w,
-            self.left_wall.h,
-            BOUNDS_COLOR,
         );
-        draw_rectangle(
-            self.right_wall.x,
-            self.right_wall.y,
+        assets.draw_tile_fill(
+            crate::render::assets::TILE_STONE,
+            self.right_wall,
             self.right_wall.w,
-            self.right_wall.h,
-            BOUNDS_COLOR,
         );
 
-        // Draw platforms
+        // Platforms: one row of grass-topped tiles at their height.
         for platform in &self.platforms {
-            draw_rectangle(
-                platform.x,
-                platform.y,
-                platform.w,
+            assets.draw_tile_fill(
+                crate::render::assets::TILE_GRASS_TOP,
+                *platform,
                 platform.h,
-                PLATFORM_COLOR,
             );
         }
 

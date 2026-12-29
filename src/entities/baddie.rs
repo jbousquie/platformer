@@ -149,7 +149,8 @@ impl Baddie {
         }
     }
 
-    /// Draws the baddie on the screen.
+    /// Draws the baddie on the screen (flat color: no enemy sprite in the
+    /// asset pack yet).
     pub fn draw(&self) {
         draw_rectangle(
             self.position.x,
