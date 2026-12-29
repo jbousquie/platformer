@@ -75,6 +75,28 @@ Ajouter un niveau = ajouter un fichier ; le loader
 par nom donne l'ordre de progression. La même logique de niveau (`Level`,
 physique, léthalités) s'applique à tous : seule la donnée change.
 
+### Grille de calibration (mesure d'origine)
+
+Les niveaux suivent la grille du niveau d'origine, calibrée pour être
+jouable : une **cellule écran** = 32×24 tuiles (1024×768 px) ; chaque
+cellule porte **3 plate-formes un-voie** (offsets tuile `(6,4)`, `(16,11)`,
+`(25,18)`, 6 tuiles de large), la carte est bornée par 2 tuiles de sol /
+plafond / murs, **une clé par cellule**, la porte au centre, et les
+blocs/cubes/baddies sont denses (≈ 5 blocs + 2 cubes + 2 baddies par
+cellule) pour que les montées en empilant les blocs fonctionnent. Les
+tailles d'entités restent celles d'origine (`BLOCK_SIZE` et `KEY_SIZE` =
+`PLAYER_SIZE × 1.2`, cubes 25 px, baddies 40 px) : les entités ne sont pas
+alignées sur les tuiles, seule la géométrie l'est.
+
+## Organisation des assets
+
+`assets/` contient les données chargées au démarrage : `levels/` (fichiers
+RON) et `sprites/` (**réservé** : futurs assets d'art — manifest + PNG par
+famille, voir [assets/README.md](../../assets/README.md)). Le rendu demande
+à l'atlas des frames nommés (`player_run0`, `cube_idle`, …) : les vrais
+assets remplaceront le placeholder procédural de `render/sprites.rs` sans
+toucher au reste du code.
+
 ## Flux par frame
 
 `core/game.rs` (match sur `GameState`) :

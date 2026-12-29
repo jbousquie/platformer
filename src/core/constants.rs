@@ -13,10 +13,12 @@ pub const PLAYER_SIZE: f32 = 50.;
 pub const PLAYER_SPEED: f32 = 500.;
 pub const JUMP_FORCE: f32 = 600.;
 pub const GRAVITY: f32 = 1000.;
-/// Movable blocks are two-by-two tiles.
-pub const BLOCK_SIZE: f32 = TILE_SIZE * 2.;
-/// Collectible keys are one-and-a-half tiles.
-pub const KEY_SIZE: f32 = TILE_SIZE * 1.5;
+/// Movable blocks: two tiles wide/tall minus the calibration of the original
+/// level (player size × 1.2); blocks are entities, not tiles, so they keep
+/// their own size.
+pub const BLOCK_SIZE: f32 = PLAYER_SIZE * 1.2;
+/// Collectible keys: same calibration as the original level.
+pub const KEY_SIZE: f32 = PLAYER_SIZE * 1.2;
 /// Offset of a block held above a character's head.
 pub const BLOCK_OFFSET: f32 = 20.;
 /// The small distance to offset a held block from the baddy to prevent immediate self-collision.

@@ -33,6 +33,13 @@ describes a **tilemap** (one character per tile: `.` empty, `#` solid ground,
 `Block`, `Baddie`), the player spawn cell and the door cell. Adding a level
 means dropping a new file in that directory. There are currently **6 levels**.
 
+Calibration (original level measure): a level is a grid of **screen cells**
+(1024×768 px = 32×24 tiles); each cell carries three one-way platforms at
+the original offsets, the map is bounded by 2-tile ground/ceiling/walls, one
+key sits per cell, the door at the center, and blocks/cubes/baddies spawn
+dense enough (≈ 5 blocks + 2 cubes + 2 baddies per cell) for the
+block-stacking climbs to work. Level 1 is ~4 screens, like the original.
+
 ## Menu and options
 
 The game starts on a title **menu** (Play / Options / Quit):
@@ -152,6 +159,9 @@ colour, and the colour defines whether they are armed:
   into a single texture and drawn with nearest-neighbor filtering (crisp
   pixels); animations are frame cycles keyed off the global clock.
 - No external art assets: adding a sprite means adding an ASCII grid.
+  **Placeholder**: real assets will land in `assets/sprites/` (see
+  [assets/README.md](../../assets/README.md)) and replace this placeholder
+  without touching the rest of the code.
 
 ## Lethality summary
 

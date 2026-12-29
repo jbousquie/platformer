@@ -28,6 +28,7 @@ bilan technique (`docs/tech/`) et sa page utilisateur (`docs/user/`, français)
 | M6 | Niveaux data-driven : fichiers RON dans `assets/levels/`, tilemap, collision tuiles, correctif caméra | ✅ fait |
 | M7 | Menu + options (remapping, fullscreen), Game Over animé (ESC → menu), 6 niveaux | ✅ fait |
 | M8 | Rendu 16 bits : spritesheets procéduraux, palette fixe, tuiles dessinées | ✅ fait |
+| M9 | Retour à la calibration d'origine (niveaux ~4 écrans, grille par cellules, densité) + organisation `assets/` pour les futurs assets d'art | ✅ fait |
 
 ## Bilan M2 — Porte et niveaux
 
@@ -118,6 +119,30 @@ coordonné code + docs + tests dans la même modification (règles 5 et 7).
   le ciel devient bleu.
 - Tests : la grille ASCII de chaque sprite doit être rectangulaire et les
   noms de frames uniques (`render::sprites::tests`) — 20 tests au total.
+
+## Bilan M9 — Calibration d'origine et organisation des assets
+
+Constat : les niveaux générés par reliefs (M6/M7) étaient plus petits et
+plus vides que le niveau d'origine ; la mesure et la densité d'obstacles
+étaient perdues. Retour à la calibration :
+
+- **Grille par cellules écran** : 1 cellule = 32×24 tuiles (1024×768 px) ;
+  niveaux = 2×2, 3×2, 2×3, 3×3, 4×2, 3×4 cellules — le niveau 1 fait de
+  nouveau ~4 écrans comme à l'origine.
+- **Plate-formes par cellule** aux offsets d'origine (`(6,4)`, `(16,11)`,
+  `(25,18)`, 6 tuiles), carte bornée (2 tuiles de sol/plafond/murs), une clé
+  par cellule, porte au centre, spawn en bas à gauche.
+- **Densité d'obstacles d'origine** : ≈ 5 blocs + 2 cubes + 2 baddies par
+  cellule (27 blocs au niveau 1) — les montées en empilant les blocs, qui
+  rendaient le niveau dynamique, fonctionnent de nouveau.
+- **Tailles d'entités reviennent aux valeurs d'origine** (`BLOCK_SIZE` /
+  `KEY_SIZE` = `PLAYER_SIZE × 1.2`) ; les constantes de déplacement
+  (vitesse, saut, gravité, IA baddie) n'avaient pas changé et le restent.
+- **Organisation des assets** : `assets/README.md` décrit `levels/` (existant)
+  et `sprites/` (réservé aux futurs assets d'art : manifest + PNG par
+  famille) ; le rendu ne demande que des frames nommés à l'atlas, donc les
+  vrais assets remplaceront le placeholder procédural sans toucher au reste
+  du code. Aucun asset n'est ajouté pour l'instant.
 
 ## Jalons suivants (non planifiés)
 
