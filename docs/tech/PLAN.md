@@ -177,10 +177,10 @@ Revert du gameplay vers le code calibré d'origine (`caa2eb1`) :
 - `src/render/assets.rs` charge une fois les textures du pack
   (`Player_Idle/run/jump`, `Tileset`, `Background`) avec filtrage
   `Nearest` ; grilles de frames en constantes documentées.
-- **Ratios et dimensions préservés** : chaque sprite est ajusté (« contain »,
-  centré) dans le rectangle physique actuel du joueur ; les tuiles sont
-  posées en cellules carrées (l'herbe ne se déforme pas) ; les rectangles
-  de collision ne bougent pas.
+- **Remplissage du rectangle** (décision game-dev après revue visuelle) : le
+  sprite joueur est **étiré pour remplir exactement** son rectangle 50×50
+  (bbox de contenu mesurée sur le sheet comme source) ; les tuiles restent
+  en cellules carrées ; les rectangles de collision ne bougent pas.
 - Terrain : sol = rangée de tuiles herbe/terre, plafond = terre, murs =
   pierre, plate-formes = rangée herbe/terre à leur hauteur ; fond = bande
   160×480 étalée en espace écran derrière la caméra.

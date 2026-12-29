@@ -21,6 +21,26 @@ pub const PLAYER_IDLE: Strip = (4, 32, 40);
 pub const PLAYER_RUN: Strip = (8, 30, 40);
 /// Player jump: 30×40 sheet, 1 frame.
 pub const PLAYER_JUMP: Strip = (1, 30, 40);
+
+// --- Trimmed content bbox per frame (x, y, w, h inside the frame cell) ---
+// Measured on the shipped sheets (non-transparent pixels); the sprite is
+// stretched from this bbox to fill the entity rectangle exactly (game-dev
+// decision: the character fills its old rectangle, physics untouched).
+/// Idle frames: all four share the same bbox.
+pub const PLAYER_IDLE_TRIM: [(i32, i32, i32, i32); 4] = [(10, 4, 11, 35); 4];
+/// Run frames: per-frame bbox (poses vary).
+pub const PLAYER_RUN_TRIM: [(i32, i32, i32, i32); 8] = [
+    (3, 4, 23, 35),
+    (4, 4, 20, 35),
+    (6, 4, 15, 35),
+    (8, 4, 16, 35),
+    (3, 4, 23, 35),
+    (4, 4, 20, 35),
+    (6, 4, 14, 35),
+    (8, 4, 15, 35),
+];
+/// Jump frame bbox.
+pub const PLAYER_JUMP_TRIM: (i32, i32, i32, i32) = (8, 4, 15, 35);
 /// Tileset cell edge in the 960×320 sheet (30×10 cells).
 pub const TILESET_CELL: u32 = 32;
 /// Grass-topped dirt tile, tileset cell (col, row).
@@ -62,23 +82,11 @@ fn load(path: &str) -> Texture2D {
     Texture2D::from_file_with_format(&bytes, None)
 }
 
-/// Largest `src_ratio`-shaped rectangle (w/h) fitted inside `rect`,
-/// centered — the sprite keeps its ratio, the rect keeps its size.
-pub fn fit_rect(rect: Rect, src_ratio: f32) -> Rect {
-    if rect.w / rect.h > src_ratio {
-        // Rect is wider than the source: fit the height.
-        let w = rect.h * src_ratio;
-        Rect::new(rect.x + (rect.w - w) / 2., rect.y, w, rect.h)
-    } else {
-        // Rect is taller than the source: fit the width.
-        let h = rect.w / src_ratio;
-        Rect::new(rect.x, rect.y + (rect.h - h) / 2., rect.w, h)
-    }
-}
-
 impl Assets {
-    /// Draws one frame of a vertical strip sheet inside `rect`, preserving
-    /// the frame ratio; `flip_x` mirrors the frame (facing left).
+    /// Draws one frame of a vertical strip sheet, **stretched to fill
+    /// `rect` exactly** (the frame's trimmed content bbox, measured on the
+    /// sheet, fills the entity rectangle; the character fills its old
+    /// rectangle, physics dimensions untouched). `flip_x` mirrors the frame.
     pub fn draw_strip_frame(
         &self,
         tex: &Texture2D,
@@ -86,18 +94,23 @@ impl Assets {
         frame: usize,
         rect: Rect,
         flip_x: bool,
+        trim: (i32, i32, i32, i32),
     ) {
-        let (count, fw, fh) = strip;
+        let (count, _fw, fh) = strip;
         let frame = frame % count.max(1);
-        let src = Rect::new(0., frame as f32 * fh as f32, fw as f32, fh as f32);
-        let dest = fit_rect(rect, fw as f32 / fh as f32);
+        let src = Rect::new(
+            trim.0 as f32,
+            frame as f32 * fh as f32 + trim.1 as f32,
+            trim.2 as f32,
+            trim.3 as f32,
+        );
         draw_texture_ex(
             tex,
-            dest.x,
-            dest.y,
+            rect.x,
+            rect.y,
             WHITE,
             DrawTextureParams {
-                dest_size: Some(vec2(dest.w, dest.h)),
+                dest_size: Some(vec2(rect.w, rect.h)),
                 source: Some(src),
                 flip_x,
                 ..Default::default()
@@ -164,22 +177,25 @@ impl Assets {
 mod tests {
     use super::*;
 
-    /// A sprite fitted in a wider rect keeps its ratio and stays centered.
+    /// Every trim bbox stays inside its frame cell.
     #[test]
-    fn fit_in_wide_rect_is_height_fitted_and_centered() {
-        let fitted = fit_rect(Rect::new(0., 0., 100., 40.), 30. / 40.);
-        assert!((fitted.h - 40.).abs() < 0.01);
-        assert!((fitted.w - 30.).abs() < 0.01);
-        assert!((fitted.x - 35.).abs() < 0.01);
-    }
-
-    /// A sprite fitted in a taller rect keeps its ratio and stays centered.
-    #[test]
-    fn fit_in_tall_rect_is_width_fitted_and_centered() {
-        let fitted = fit_rect(Rect::new(0., 0., 40., 100.), 32. / 40.);
-        assert!((fitted.w - 40.).abs() < 0.01);
-        assert!((fitted.h - 50.).abs() < 0.01);
-        assert!((fitted.y - 25.).abs() < 0.01);
+    fn trims_fit_inside_frames() {
+        for (strip, trims) in [
+            (PLAYER_IDLE, PLAYER_IDLE_TRIM.iter()),
+            (PLAYER_RUN, PLAYER_RUN_TRIM.iter()),
+        ] {
+            for &(x, y, w, h) in trims {
+                assert!(x >= 0 && y >= 0);
+                assert!(
+                    x + w <= strip.1 as i32 && y + h <= strip.2 as i32,
+                    "trim ({x},{y},{w},{h}) outside frame {:?}×{}",
+                    strip.1,
+                    strip.2
+                );
+            }
+        }
+        let (x, y, w, h) = PLAYER_JUMP_TRIM;
+        assert!(x + w <= PLAYER_JUMP.1 as i32 && y + h <= PLAYER_JUMP.2 as i32);
     }
 
     /// The frame grids match the shipped sheet sizes.

@@ -49,8 +49,8 @@ src/
 │                           (+ tests)
 ├── render/                 le rendu par assets
 │   └── assets.rs           chargement des textures `assets/pack/`, grilles
-│                           de frames, ajustement « contain » des sprites
-│                           dans les rectangles actuels (ratios préservés)
+│                           de frames + bboxes de trim, étirement du sprite
+│                           joueur pour remplir son rectangle actuel
 └── ui/                     l'interface
     ├── gui.rs              HUD (niveau, clés, score, vies, état de la porte)
     ├── menu.rs             menu titre + options (remapping, fullscreen)

@@ -124,8 +124,8 @@ impl Player {
         if self.invincible() && ((self.invincibility_timer * 10.0) as u32) % 2 == 1 {
             return;
         }
-        // Animated frames per state; the pack sprite is fitted inside the
-        // player rectangle without distortion (see render::assets).
+        // Animated frames per state; the pack sprite's trimmed content is
+        // stretched to fill the player rectangle exactly (see render::assets).
         let assets = crate::render::assets::assets();
         let rect = self.rect();
         let now = get_time() as f32;
@@ -136,6 +136,8 @@ impl Player {
                 (now * 4.0) as usize,
                 rect,
                 !self.facing_right,
+                crate::render::assets::PLAYER_IDLE_TRIM
+                    [(now * 4.0) as usize % crate::render::assets::PLAYER_IDLE.0],
             ),
             PlayerState::Run => assets.draw_strip_frame(
                 &assets.run,
@@ -143,6 +145,8 @@ impl Player {
                 (now * 10.0) as usize,
                 rect,
                 !self.facing_right,
+                crate::render::assets::PLAYER_RUN_TRIM
+                    [(now * 10.0) as usize % crate::render::assets::PLAYER_RUN.0],
             ),
             PlayerState::Jump | PlayerState::Fall => assets.draw_strip_frame(
                 &assets.jump,
@@ -150,6 +154,7 @@ impl Player {
                 0,
                 rect,
                 !self.facing_right,
+                crate::render::assets::PLAYER_JUMP_TRIM,
             ),
         }
     }

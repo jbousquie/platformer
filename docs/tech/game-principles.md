@@ -39,8 +39,9 @@ are currently **6 levels**.
 ## Rendering and scale (calibration)
 
 - The player, the terrain and the background are drawn from the art assets
-  in `assets/pack/` (see `src/render/assets.rs`); **sprites are fitted
-  inside the current rectangles preserving their ratio** — physics
+  in `assets/pack/` (see `src/render/assets.rs`). The player sprite is
+  **stretched to fill its rectangle exactly** (trimmed content bbox as
+  source — game-dev decision); terrain tiles keep square cells. Physics
   dimensions and ratios never change when assets are applied.
 - Baddies, cubes, blocks, keys and the door still render as flat-color
   rectangles (no enemy/item sprite in the pack yet).
