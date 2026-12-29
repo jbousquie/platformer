@@ -43,11 +43,12 @@ pub const PLAYER_RUN_TRIM: [(i32, i32, i32, i32); 8] = [
 pub const PLAYER_JUMP_TRIM: (i32, i32, i32, i32) = (8, 4, 15, 35);
 /// Tileset cell edge in the 960×320 sheet (30×10 cells).
 pub const TILESET_CELL: u32 = 32;
-/// Grass cap strip: source rect in the tileset sheet (tile cell (1, 1),
-/// bottom 7 rows — the top 25 rows of that cell are transparent). Drawn as
-/// a strip on top of dirt so the visible grass aligns with the collision
-/// top (feet stand on the grass, not float above it).
-pub const TILE_GRASS_CAP: (i32, i32, i32, i32) = (32, 25, 32, 7);
+/// Grass cap strip: source rect in the tileset sheet (tile cell (1, 1) at
+/// sheet (32, 32); the cell's grass band is its bottom 7 rows, i.e. sheet
+/// y 57..64 — the top 25 rows of the cell are transparent). Drawn as a
+/// strip on top of dirt so the visible grass aligns with the collision top
+/// (feet stand on the grass, not float above it).
+pub const TILE_GRASS_CAP: (i32, i32, i32, i32) = (32, 57, 32, 7);
 /// Plain dirt tile, tileset cell (col, row).
 pub const TILE_DIRT: (i32, i32) = (0, 2);
 /// Stone tile, tileset cell (col, row).
