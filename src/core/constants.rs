@@ -43,6 +43,11 @@ pub const BADDIE_GRAB_CUBE_CHANCE: f32 = 0.6;
 /// Duration of the baddie death animation (robot wreck frames), in seconds;
 /// the corpse is removed when it elapses.
 pub const BADDIE_DEATH_DURATION: f32 = 0.7;
+/// Sprite draw magnification over the baddie rectangle (game-dev decision:
+/// the robot must look nearly as big as a movable block — the old solid
+/// 40×40 square read bigger than the thin robot silhouette did). Bottom
+/// -anchored like the player sprite; the physics rectangle stays 40×40.
+pub const BADDIE_SPRITE_SCALE: f32 = 1.4;
 
 // --- Door, lives and scoring
 /// Square size of the exit door.

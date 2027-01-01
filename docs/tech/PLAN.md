@@ -232,9 +232,12 @@ Revert du gameplay vers le code calibré d'origine (`caa2eb1`) :
   pour éviter le jitter) : `ROBOT_IDLE` (3), `ROBOT_WALK` (4),
   `ROBOT_JUMP` (9), `ROBOT_DEAD` (10) dans
   [src/render/assets.rs](../../src/render/assets.rs).
-- Chaque cellule est étirée **exactement** sur le rectangle du baddie
-  (40×40 monde, dimensions physiques inchangées — exigence du game-dev) ;
-  `flip_x` couvre la marche à gauche/droite (sprite de face).
+- Chaque cellule est étirée sur le rectangle de dessin, magnifié par
+  `BADDIE_SPRITE_SCALE` (1.4×, soit 56×56 monde) et ancré en bas sur le
+  rectangle (pieds au sol, précédant du sprite joueur) : le robot paraît
+  presque aussi grand qu'un bloc mobile, comme l'ancien carré plein ; la
+  hitbox physique reste le rectangle d'origine 40×40. `flip_x` couvre la
+  marche à gauche/droite (sprite de face).
 - Mapping état → animation ([src/entities/baddie.rs](../../src/entities/baddie.rs)) :
   Run/Grab → marche, Idle → idle, Jump/Fall/Elevation → saut, Dead → mort.
 - Nouveau état `BaddieState::Dead` : un cube lancé qui touche un baddie ne

@@ -5,7 +5,8 @@
 use crate::core::constants::{
     BADDIE_DEATH_DURATION, BADDIE_ELEVATION_DROP_CHANCE, BADDIE_ELEVATION_SINE_AMPLITUDE,
     BADDIE_ELEVATION_SINE_FREQUENCY, BADDIE_ELEVATION_SPEED, BADDIE_ELEVATION_THRESHOLD,
-    BADDIE_JUMP_CHANCE, BADDIE_JUMP_FORCE, BADDIE_SIZE, BADDIE_SPEED, GRAVITY,
+    BADDIE_JUMP_CHANCE, BADDIE_JUMP_FORCE, BADDIE_SIZE, BADDIE_SPRITE_SCALE, BADDIE_SPEED,
+    GRAVITY,
     CUBE_THROW_OFFSET, CUBE_THROW_SPEED,
 };
 use crate::entities::cube::{Cube, CubeState};
@@ -204,12 +205,21 @@ impl Baddie {
         }
     }
 
-    /// Draws the baddie as a robot sprite (nearest filtering) stretched to
-    /// fill exactly its rectangle — the same rectangle the flat color used.
+    /// Draws the baddie as a robot sprite (nearest filtering), magnified by
+    /// [`BADDIE_SPRITE_SCALE`] over its rectangle and bottom-anchored on the
+    /// rectangle's bottom edge (feet stay on the ground, same precedent as
+    /// the player sprite); the physics rectangle stays the original 40×40.
     /// Mirrored for left/right facing (the sprite is front-facing).
     pub fn draw(&self) {
         let (frames, idx) = self.robot_frame();
-        crate::render::assets::assets().draw_robot(frames[idx], self.rect(), !self.facing_right);
+        let s = self.size.x * BADDIE_SPRITE_SCALE;
+        let draw_rect = Rect::new(
+            self.position.x + (self.size.x - s) / 2.,
+            self.position.y + self.size.y - s,
+            s,
+            s,
+        );
+        crate::render::assets::assets().draw_robot(frames[idx], draw_rect, !self.facing_right);
     }
 
     pub fn drop_held_object(&mut self) {

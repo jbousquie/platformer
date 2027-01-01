@@ -29,9 +29,11 @@ Used by `src/render/assets.rs`:
   Sprite+Idle / Attack / Walk / Run+Life / Dead / Jump / Extra): baddie
   robot sprites — Idle (3), Walk (4, mirrored for left/right), Jump (9)
   and Dead (10) rows cropped as per-frame source cells
-  (`ROBOT_IDLE`, `ROBOT_WALK`, `ROBOT_JUMP`, `ROBOT_DEAD`); each cell is
-  stretched over the baddie rectangle, which stays the physics one
-  (40×40 world).
+  (`ROBOT_IDLE`, `ROBOT_WALK`, `ROBOT_JUMP`, `ROBOT_DEAD`); the sprite is
+  drawn magnified by `BADDIE_SPRITE_SCALE` (1.4×) over the baddie
+  rectangle and bottom-anchored on its bottom edge (feet on the ground,
+  game-dev decision: the robot must look nearly as big as a movable
+  block), while the physics rectangle stays the original 40×40.
 
 The player sprite is drawn **2× its rectangle** (50×100 world, 1:2 ratio),
 bottom-anchored on the rectangle's bottom edge (game-dev decision: the
