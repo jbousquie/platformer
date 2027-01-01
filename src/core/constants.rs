@@ -51,6 +51,10 @@ pub const BADDIE_DEATH_DURATION: f32 = 0.7;
 /// a touch above the 60 block). Bottom-anchored like the player sprite so
 /// the feet stay on the ground.
 pub const BADDIE_SPRITE_SCALE: f32 = 1.3;
+/// Vertical lift of the sprite over its rectangle, in world px (game-dev:
+/// the thin legs blended into the grass cap; 4 world px ≈ 2 screen px at
+/// the game camera scale lifts them clear of the grass line).
+pub const BADDIE_SPRITE_LIFT: f32 = 4.0;
 
 // --- Door, lives and scoring
 /// Square size of the exit door.

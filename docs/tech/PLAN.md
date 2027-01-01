@@ -233,8 +233,10 @@ Revert du gameplay vers le code calibré d'origine (`caa2eb1`) :
   `ROBOT_JUMP` (9), `ROBOT_DEAD` (10) dans
   [src/render/assets.rs](../../src/render/assets.rs).
 - Chaque cellule est étirée sur le rectangle de dessin, magnifié par
-  `BADDIE_SPRITE_SCALE` (1.3×) et ancré en bas sur le rectangle (pieds au
-  sol, précédant du sprite joueur) ; `BADDIE_SIZE` passe de 0.8× à 1×
+  `BADDIE_SPRITE_SCALE` (1.3×), ancré en bas sur le rectangle (précédent du
+  sprite joueur) puis relevé de `BADDIE_SPRITE_LIFT` (4 px monde ≈ 2 px
+  écran) pour que les jambes fines se détachent de la couronne d'herbe ;
+  `BADDIE_SIZE` passe de 0.8× à 1×
   `PLAYER_SIZE` (50×50) à la demande du game-dev (les baddies doivent se
   lire presque aussi grands qu'un bloc mobile : sprite 50×1.3 = 65 monde,
   un chouïa au-dessus des 60 des blocs). `flip_x` couvre la marche à

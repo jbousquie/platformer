@@ -5,8 +5,8 @@
 use crate::core::constants::{
     BADDIE_DEATH_DURATION, BADDIE_ELEVATION_DROP_CHANCE, BADDIE_ELEVATION_SINE_AMPLITUDE,
     BADDIE_ELEVATION_SINE_FREQUENCY, BADDIE_ELEVATION_SPEED, BADDIE_ELEVATION_THRESHOLD,
-    BADDIE_JUMP_CHANCE, BADDIE_JUMP_FORCE, BADDIE_SIZE, BADDIE_SPRITE_SCALE, BADDIE_SPEED,
-    GRAVITY,
+    BADDIE_JUMP_CHANCE, BADDIE_JUMP_FORCE, BADDIE_SIZE, BADDIE_SPRITE_LIFT, BADDIE_SPRITE_SCALE,
+    BADDIE_SPEED, GRAVITY,
     CUBE_THROW_OFFSET, CUBE_THROW_SPEED,
 };
 use crate::entities::cube::{Cube, CubeState};
@@ -215,7 +215,7 @@ impl Baddie {
         let s = self.size.x * BADDIE_SPRITE_SCALE;
         let draw_rect = Rect::new(
             self.position.x + (self.size.x - s) / 2.,
-            self.position.y + self.size.y - s,
+            self.position.y + self.size.y - s - BADDIE_SPRITE_LIFT,
             s,
             s,
         );
