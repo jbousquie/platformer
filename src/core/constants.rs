@@ -25,7 +25,10 @@ pub const BLOCK_SIZE: f32 = PLAYER_SIZE * 1.2;
 pub const BLOCK_OFFSET: f32 = 20.;
 /// The small distance to offset a held block from the baddy to prevent immediate self-collision.
 pub const HELD_BLOCK_OFFSET: f32 = 1.0;
-pub const BADDIE_SIZE: f32 = PLAYER_SIZE * 0.8;
+/// Baddie square size. Game-dev decision: enlarged from the original
+/// 0.8× (40) to full player size (50) — the baddies should read as nearly
+/// as big as a movable block (60).
+pub const BADDIE_SIZE: f32 = PLAYER_SIZE;
 pub const BADDIE_SPEED: f32 = 200.;
 pub const BADDIE_JUMP_FORCE: f32 = 600.;
 pub const BADDIE_JUMP_CHANCE: f32 = 0.005; // Roughly once every 20 seconds at 60fps
@@ -44,10 +47,10 @@ pub const BADDIE_GRAB_CUBE_CHANCE: f32 = 0.6;
 /// the corpse is removed when it elapses.
 pub const BADDIE_DEATH_DURATION: f32 = 0.7;
 /// Sprite draw magnification over the baddie rectangle (game-dev decision:
-/// the robot must look nearly as big as a movable block — the old solid
-/// 40×40 square read bigger than the thin robot silhouette did). Bottom
-/// -anchored like the player sprite; the physics rectangle stays 40×40.
-pub const BADDIE_SPRITE_SCALE: f32 = 1.4;
+/// the robot must look nearly as big as a movable block — 50×1.3 = 65 world,
+/// a touch above the 60 block). Bottom-anchored like the player sprite so
+/// the feet stay on the ground.
+pub const BADDIE_SPRITE_SCALE: f32 = 1.3;
 
 // --- Door, lives and scoring
 /// Square size of the exit door.
