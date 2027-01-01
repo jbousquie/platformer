@@ -8,12 +8,12 @@ use std::time::Instant;
 use macroquad::prelude::*;
 
 use crate::core::constants::{
-    BACKGROUND_COLOR, BLOCK_OFFSET, GROUND_HEIGHT, HELD_BLOCK_OFFSET, PLAYER_SIZE,
-    PLAYER_SPAWN_X, SCORE_PER_BADDIE, SCORE_PER_KEY, SCORE_PER_LEVEL, START_LIVES,
+    BACKGROUND_COLOR, BLOCK_OFFSET, BADDIE_DEATH_DURATION, GROUND_HEIGHT, HELD_BLOCK_OFFSET,
+    PLAYER_SIZE, PLAYER_SPAWN_X, SCORE_PER_BADDIE, SCORE_PER_KEY, SCORE_PER_LEVEL, START_LIVES,
 };
 use crate::core::controls::ControlScheme;
 use crate::core::states::GameState;
-use crate::entities::baddie::Baddie;
+use crate::entities::baddie::{Baddie, BaddieState};
 use crate::entities::block::BlockState;
 use crate::entities::cube::CubeState;
 use crate::entities::player::{HeldObject, Player};
@@ -364,24 +364,31 @@ impl Game {
         }
 
         // --- Baddie vs. Thrown Cube Collisions ---
-        // When a thrown cube hits a baddie, both are removed (the cube is consumed).
+        // A thrown cube that hits a baddie is consumed; the baddie plays its
+        // death animation (then leaves the world) instead of vanishing.
         let hits = lethality::thrown_cube_baddie_hits(&self.level.cubes, &self.baddies);
+
+        // Corpses leave the world once their death animation has finished.
+        self.baddies.retain(|b| !b.is_dead() || b.death_timer > 0.0);
+
         if hits.is_empty() {
             return;
         }
 
         self.score += hits.len() as u32 * SCORE_PER_BADDIE;
 
-        let mut baddies_hit_mask = vec![false; self.baddies.len()];
         let mut cubes_hit_mask = vec![false; self.level.cubes.len()];
         let mut cubes_to_drop: Vec<usize> = Vec::new();
 
         for &(cube_idx, baddie_idx) in &hits {
             cubes_hit_mask[cube_idx] = true;
-            baddies_hit_mask[baddie_idx] = true;
+
+            let baddie = &mut self.baddies[baddie_idx];
+            baddie.state = BaddieState::Dead;
+            baddie.death_timer = BADDIE_DEATH_DURATION;
 
             // If the baddie was holding a block, drop it.
-            if let Some(block_id) = self.baddies[baddie_idx].grabbed_block_id {
+            if let Some(block_id) = baddie.grabbed_block_id {
                 if let Some(block) = self.level.blocks.get_mut(block_id) {
                     block.state = BlockState::Idle;
                 }
@@ -399,16 +406,8 @@ impl Game {
             }
         }
 
-        // Remove baddies that were hit using the mask.
-        let mut i = 0;
-        self.baddies.retain(|_| {
-            let keep = !baddies_hit_mask[i];
-            i += 1;
-            keep
-        });
-
         // Remove cubes that hit a baddie using the mask.
-        i = 0;
+        let mut i = 0;
         self.level.cubes.retain(|_| {
             let keep = !cubes_hit_mask[i];
             i += 1;

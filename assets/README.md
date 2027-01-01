@@ -24,7 +24,14 @@ Used by `src/render/assets.rs`:
   cropped out of the source rect);
 - `pack/Background/Background.png` (160×480): screen-space background
   strip, tiled horizontally, drawn at `BACKGROUND_SCALE`× (currently 1× —
-  the 2× experiment was reverted by the game-dev).
+  the 2× experiment was reverted by the game-dev);
+- `pack/Robots/itchio_full_frames_robot.png` (210×195, hand-laid rows
+  Sprite+Idle / Attack / Walk / Run+Life / Dead / Jump / Extra): baddie
+  robot sprites — Idle (3), Walk (4, mirrored for left/right), Jump (9)
+  and Dead (10) rows cropped as per-frame source cells
+  (`ROBOT_IDLE`, `ROBOT_WALK`, `ROBOT_JUMP`, `ROBOT_DEAD`); each cell is
+  stretched over the baddie rectangle, which stays the physics one
+  (40×40 world).
 
 The player sprite is drawn **2× its rectangle** (50×100 world, 1:2 ratio),
 bottom-anchored on the rectangle's bottom edge (game-dev decision: the
@@ -45,5 +52,5 @@ Pixel font and sound effects, present in the repo but not loaded by the
 code yet.
 
 The former `sprites/` directory (knight, slimes, tileset, coin…) was
-removed by the developer when `pack/` landed; baddies currently render as
-flat-color rectangles (no enemy sprite in `pack/`).
+removed by the developer when `pack/` landed; baddies now render with the
+`pack/Robots/` robot sheet (see above).

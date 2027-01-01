@@ -3,20 +3,23 @@
 //! Resolves the death rules of the game on plain geometric data, so the
 //! rules can be unit-tested without a running game:
 //!
-//! - a baddie touching the player kills the player;
+//! - a baddie touching the player kills the player (corpses are inert);
 //! - an armed (red / thrown) cube touching the player kills the player;
 //! - an armed (red / thrown) cube touching a baddie kills the baddie and is
-//!   consumed (one cube kills at most one baddie per frame);
+//!   consumed (one cube kills at most one baddie per frame; corpses cannot
+//!   be hit again);
 //! - an armed door (all keys collected) touching the player completes the level;
 //! - disarmed (blue) cubes are harmless.
 
-use crate::entities::baddie::Baddie;
+use crate::entities::baddie::{Baddie, BaddieState};
 use crate::entities::cube::{Cube, CubeState};
 use macroquad::prelude::Rect;
 
-/// True if the player overlaps at least one baddie.
+/// True if the player overlaps at least one living baddie (corpses are inert).
 pub fn player_touches_baddie(player_rect: Rect, baddies: &[Baddie]) -> bool {
-    baddies.iter().any(|baddie| player_rect.overlaps(&baddie.rect()))
+    baddies.iter().any(|baddie| {
+        baddie.state != BaddieState::Dead && player_rect.overlaps(&baddie.rect())
+    })
 }
 
 /// True if the player overlaps an armed cube (state `Thrown`, red).
@@ -42,7 +45,10 @@ pub fn thrown_cube_baddie_hits(cubes: &[Cube], baddies: &[Baddie]) -> Vec<(usize
             continue;
         }
         for (baddie_idx, baddie) in baddies.iter().enumerate() {
-            if !baddie_hit[baddie_idx] && cube.rect().overlaps(&baddie.rect()) {
+            if !baddie_hit[baddie_idx]
+                && baddie.state != BaddieState::Dead
+                && cube.rect().overlaps(&baddie.rect())
+            {
                 baddie_hit[baddie_idx] = true;
                 hits.push((cube_idx, baddie_idx));
                 break; // The cube is consumed on its first hit.
@@ -127,6 +133,21 @@ mod tests {
     fn idle_cubes_never_kill_baddies() {
         let cubes = vec![cube_at(100., 100., CubeState::Idle)];
         let baddies = vec![baddie_at(105., 105.)];
+        assert!(thrown_cube_baddie_hits(&cubes, &baddies).is_empty());
+    }
+
+    #[test]
+    fn corpses_are_inert() {
+        // A dead baddie overlapping the player does not kill, and thrown
+        // cubes pass through it instead of being consumed.
+        let mut corpse = baddie_at(105., 105.);
+        corpse.state = BaddieState::Dead;
+        let baddies = vec![corpse];
+
+        let player = rect_at(100., 100., 50., 50.);
+        assert!(!player_touches_baddie(player, &baddies));
+
+        let cubes = vec![cube_at(100., 100., CubeState::Thrown)];
         assert!(thrown_cube_baddie_hits(&cubes, &baddies).is_empty());
     }
 

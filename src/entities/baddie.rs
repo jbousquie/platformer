@@ -3,14 +3,20 @@
 //! This module defines the baddie's behavior and properties.
 
 use crate::core::constants::{
-    BADDIE_COLOR, BADDIE_ELEVATION_DROP_CHANCE, BADDIE_ELEVATION_SINE_AMPLITUDE,
+    BADDIE_DEATH_DURATION, BADDIE_ELEVATION_DROP_CHANCE, BADDIE_ELEVATION_SINE_AMPLITUDE,
     BADDIE_ELEVATION_SINE_FREQUENCY, BADDIE_ELEVATION_SPEED, BADDIE_ELEVATION_THRESHOLD,
     BADDIE_JUMP_CHANCE, BADDIE_JUMP_FORCE, BADDIE_SIZE, BADDIE_SPEED, GRAVITY,
     CUBE_THROW_OFFSET, CUBE_THROW_SPEED,
 };
 use crate::entities::cube::{Cube, CubeState};
+use crate::render::assets::{ROBOT_DEAD, ROBOT_IDLE, ROBOT_JUMP, ROBOT_WALK};
 use ::rand::{rng, RngExt};
 use macroquad::prelude::*;
+
+/// Animation speeds (frames per second) of the robot sprite rows.
+const ROBOT_IDLE_FPS: f32 = 4.0;
+const ROBOT_WALK_FPS: f32 = 8.0;
+const ROBOT_JUMP_FPS: f32 = 12.0;
 
 /// Represents the different states a baddie can be in.
 #[derive(PartialEq)]
@@ -21,6 +27,9 @@ pub enum BaddieState {
     Fall,
     Grab,
     Elevation,
+    /// Hit by a thrown cube: plays the death animation, then is removed.
+    /// Corpses are inert (no killing, no grabs, no cube hits).
+    Dead,
 }
 
 /// Represents a baddie character in the game.
@@ -38,6 +47,10 @@ pub struct Baddie {
     pub held_cube_id: Option<usize>,
     pub block_grab_timer: f32,
     pub cube_hold_timer: f32,
+    /// Accumulated time driving the sprite animations.
+    pub anim_time: f32,
+    /// Time left of the death animation (corpses are removed at 0).
+    pub death_timer: f32,
 }
 
 impl Baddie {
@@ -57,6 +70,8 @@ impl Baddie {
             held_cube_id: None,
             block_grab_timer: 0.0,
             cube_hold_timer: 0.0,
+            anim_time: 0.0,
+            death_timer: 0.0,
         }
     }
 
@@ -67,6 +82,16 @@ impl Baddie {
 
     /// Updates the baddie's state, including position, velocity, and state, based on physics.
     pub fn update(&mut self, dt: f32) {
+        self.anim_time += dt;
+
+        // Corpses: keep falling, tick the death timer, nothing else.
+        if self.state == BaddieState::Dead {
+            self.velocity.y += GRAVITY * dt;
+            self.position += self.velocity * dt;
+            self.death_timer -= dt;
+            return;
+        }
+
         // Apply gravity to all states except Elevation
         if self.state != BaddieState::Elevation {
             self.velocity.y += GRAVITY * dt;
@@ -149,16 +174,42 @@ impl Baddie {
         }
     }
 
-    /// Draws the baddie on the screen (flat color: no enemy sprite in the
-    /// asset pack yet).
+    /// True while the death animation has not finished yet.
+    pub fn is_dead(&self) -> bool {
+        self.state == BaddieState::Dead
+    }
+
+    /// Picks the robot frame row and the frame index for the current state.
+    fn robot_frame(&self) -> (&'static [(i32, i32, i32, i32)], usize) {
+        match self.state {
+            BaddieState::Dead => {
+                // Play the 10 death frames once, then hold the last one.
+                let done = BADDIE_DEATH_DURATION - self.death_timer.max(0.0);
+                let idx = (done / BADDIE_DEATH_DURATION * ROBOT_DEAD.len() as f32) as usize;
+                (&ROBOT_DEAD, idx.min(ROBOT_DEAD.len() - 1))
+            }
+            BaddieState::Idle => (
+                &ROBOT_IDLE,
+                (self.anim_time * ROBOT_IDLE_FPS) as usize % ROBOT_IDLE.len(),
+            ),
+            BaddieState::Run | BaddieState::Grab => (
+                &ROBOT_WALK,
+                (self.anim_time * ROBOT_WALK_FPS) as usize % ROBOT_WALK.len(),
+            ),
+            // Jump / Fall / Elevation share the jump cycle.
+            _ => (
+                &ROBOT_JUMP,
+                (self.anim_time * ROBOT_JUMP_FPS) as usize % ROBOT_JUMP.len(),
+            ),
+        }
+    }
+
+    /// Draws the baddie as a robot sprite (nearest filtering) stretched to
+    /// fill exactly its rectangle — the same rectangle the flat color used.
+    /// Mirrored for left/right facing (the sprite is front-facing).
     pub fn draw(&self) {
-        draw_rectangle(
-            self.position.x,
-            self.position.y,
-            self.size.x,
-            self.size.y,
-            BADDIE_COLOR,
-        );
+        let (frames, idx) = self.robot_frame();
+        crate::render::assets::assets().draw_robot(frames[idx], self.rect(), !self.facing_right);
     }
 
     pub fn drop_held_object(&mut self) {

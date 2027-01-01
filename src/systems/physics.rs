@@ -124,6 +124,9 @@ pub fn resolve_baddie_collisions(
 ) {
     baddie.on_ground = false;
 
+    // Corpses still fall and land, but never grab blocks or cubes.
+    let alive = baddie.state != BaddieState::Dead;
+
     let held_block_width = if let Some(block_id) = baddie.grabbed_block_id {
         blocks.get(block_id).map_or(0.0, |b| b.size.x)
     } else {
@@ -210,7 +213,8 @@ pub fn resolve_baddie_collisions(
                         && baddie_rect.right() > block_rect.left()
                     {
                         baddie.position.x = block_rect.left() - baddie.size.x;
-                        if baddie.held_cube_id.is_none()
+                        if alive
+                            && baddie.held_cube_id.is_none()
                             && baddie.grabbed_block_id.is_none()
                             && rng().random_range(0.0..1.0) < BADDIE_GRAB_CHANCE
                         {
@@ -228,7 +232,8 @@ pub fn resolve_baddie_collisions(
                         && baddie_rect.left() < block_rect.right()
                     {
                         baddie.position.x = block_rect.right();
-                        if baddie.held_cube_id.is_none()
+                        if alive
+                            && baddie.held_cube_id.is_none()
                             && baddie.grabbed_block_id.is_none()
                             && rng().random_range(0.0..1.0) < BADDIE_GRAB_CHANCE
                         {
@@ -246,7 +251,7 @@ pub fn resolve_baddie_collisions(
         }
 
         // --- Baddie vs. Items ---
-        if baddie.held_cube_id.is_none() && baddie.grabbed_block_id.is_none() {
+        if alive && baddie.held_cube_id.is_none() && baddie.grabbed_block_id.is_none() {
             for (i, item) in cubes.iter_mut().enumerate() {
                 if item.state == CubeState::Idle
                     && item.on_ground

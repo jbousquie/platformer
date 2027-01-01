@@ -40,6 +40,9 @@ pub const BADDIE_MAX_GRAB_DURATION: f32 = 10.0;
 pub const BADDIE_MIN_CUBE_HOLD_DURATION: f32 = 1.0;
 pub const BADDIE_MAX_CUBE_HOLD_DURATION: f32 = 8.0;
 pub const BADDIE_GRAB_CUBE_CHANCE: f32 = 0.6;
+/// Duration of the baddie death animation (robot wreck frames), in seconds;
+/// the corpse is removed when it elapses.
+pub const BADDIE_DEATH_DURATION: f32 = 0.7;
 
 // --- Door, lives and scoring
 /// Square size of the exit door.
@@ -62,7 +65,6 @@ pub const SCORE_PER_LEVEL: u32 = 500;
 pub const DEBUG_PLAYER_RECT: bool = false;
 
 // --- Colors
-pub const BADDIE_COLOR: Color = Color::new(0.5, 0.5, 1.0, 1.0); // Light Blue
 pub const BACKGROUND_COLOR: Color = Color::new(0.0, 0.0, 0.0, 1.0); // BLACK
 pub const CUBE_IDLE_COLOR: Color = Color::new(0.0, 0.0, 1.0, 1.0); // BLUE
 pub const CUBE_HOOKED_COLOR: Color = Color::new(1.0, 1.0, 0.0, 1.0); // YELLOW

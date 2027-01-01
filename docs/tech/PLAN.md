@@ -32,6 +32,7 @@ bilan technique (`docs/tech/`) et sa page utilisateur (`docs/user/`, français)
 | M10 | Revert gameplay : caméra/physique/couleurs/niveaux d'origine (undo M8-M9 gameplay), menu et files conservés | ✅ fait |
 | M11 | Branchement des assets `assets/pack/` (joueur, tileset, fond) avec ratios préservés | ✅ fait |
 | M12 | ESC/gamepad → menu pendant un niveau, correctif plate-forme invisible, échelle du fond réglée à ×1 (essai ×2 reverté) | ✅ fait |
+| M13 | Baddies texturés avec la sheet Robots (idle/marche/saut/mort) + animation de mort | ✅ fait |
 
 ## Bilan M2 — Porte et niveaux
 
@@ -222,6 +223,27 @@ Revert du gameplay vers le code calibré d'origine (`caa2eb1`) :
   bottom courant en dessous), donc une chute rapide ne tunnelise plus une
   plate-forme de 20 px.
 - Tests : 16 (dont `fast_falling_block_lands_on_platform`).
+
+## Bilan M13 — Baddies robot, animation de mort
+
+- Les baddies ne sont plus des rectangles de couleur : ils sont texturés
+  avec `pack/Robots/itchio_full_frames_robot.png` (sheet posée à la main,
+  210×195). Cellules source mesurées par ligne (uniformes par animation
+  pour éviter le jitter) : `ROBOT_IDLE` (3), `ROBOT_WALK` (4),
+  `ROBOT_JUMP` (9), `ROBOT_DEAD` (10) dans
+  [src/render/assets.rs](../../src/render/assets.rs).
+- Chaque cellule est étirée **exactement** sur le rectangle du baddie
+  (40×40 monde, dimensions physiques inchangées — exigence du game-dev) ;
+  `flip_x` couvre la marche à gauche/droite (sprite de face).
+- Mapping état → animation ([src/entities/baddie.rs](../../src/entities/baddie.rs)) :
+  Run/Grab → marche, Idle → idle, Jump/Fall/Elevation → saut, Dead → mort.
+- Nouveau état `BaddieState::Dead` : un cube lancé qui touche un baddie ne
+  le fait plus disparaître instantanément — il déclenche l'animation de
+  mort (0,7 s, 10 frames puis le corps quitte le monde). Les corps sont
+  inertes : ne tuent pas le joueur, ne sont pas retouchés par un cube, ne
+  saisissent ni bloc ni cube (`lethality`, `physics`, `game`).
+- Tests : 18 (dont `corpses_are_inert`,
+  `robot_frames_fit_inside_sheet`).
 
 ## Jalons suivants (non planifiés)
 

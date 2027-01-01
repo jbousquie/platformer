@@ -54,6 +54,50 @@ pub const TILE_GRASS_CAP: (i32, i32, i32, i32) = (32, 57, 32, 7);
 /// are transparent; the source rect crops them out so the drawn texture
 /// fills the block rect edge to edge (block dimensions stay 60×60).
 pub const TILE_BLOCK: (i32, i32, i32, i32) = (7 * 32, 5 * 32 + 7, 32, 25);
+// --- Robot baddie sheet (210×195, hand-laid rows: Sprite+Idle, Attack,
+// Walk, Run+Life bar, Dead, Jump, Extra). Per-frame source cells measured
+// on the sheet (uniform cells per row so frames don't jitter); each cell is
+// stretched over the baddie rectangle, which stays the physics one
+// (game-dev decision: the robot occupies exactly the old baddie rect). ---
+/// Robot sheet size, for the fit tests below.
+#[cfg(test)]
+pub const ROBOT_SHEET: (i32, i32) = (210, 195);
+/// Idle row: 3 frames (the leftmost robot of the row is the "Sprite"
+/// reference frame and is not part of the animation).
+pub const ROBOT_IDLE: [(i32, i32, i32, i32); 3] =
+    [(44, 8, 11, 15), (59, 8, 11, 15), (73, 8, 11, 15)];
+/// Walk row: 4 frames.
+pub const ROBOT_WALK: [(i32, i32, i32, i32); 4] = [
+    (1, 66, 13, 14),
+    (16, 66, 13, 14),
+    (32, 66, 13, 14),
+    (47, 66, 13, 14),
+];
+/// Dead row: 10 frames (collapse into a sparking wreck).
+pub const ROBOT_DEAD: [(i32, i32, i32, i32); 10] = [
+    (0, 125, 14, 13),
+    (14, 125, 14, 13),
+    (28, 125, 14, 13),
+    (42, 125, 14, 13),
+    (55, 125, 14, 13),
+    (68, 125, 14, 13),
+    (82, 125, 14, 13),
+    (98, 125, 14, 13),
+    (115, 125, 14, 13),
+    (133, 125, 14, 13),
+];
+/// Jump row: 9 frames (crouch, launch, airborne, land).
+pub const ROBOT_JUMP: [(i32, i32, i32, i32); 9] = [
+    (1, 151, 11, 15),
+    (17, 151, 11, 15),
+    (33, 151, 11, 15),
+    (49, 151, 11, 15),
+    (65, 151, 11, 15),
+    (81, 151, 11, 15),
+    (96, 151, 11, 15),
+    (111, 151, 11, 15),
+    (126, 151, 11, 15),
+];
 /// Plain dirt tile, tileset cell (col, row).
 pub const TILE_DIRT: (i32, i32) = (0, 2);
 /// Stone tile, tileset cell (col, row).
@@ -70,6 +114,7 @@ pub struct Assets {
     pub jump: Texture2D,
     pub background: Texture2D,
     pub tileset: Texture2D,
+    pub robots: Texture2D,
 }
 
 /// The global assets, loaded once with nearest-neighbor filtering.
@@ -83,6 +128,7 @@ pub fn assets() -> &'static Assets {
             jump: load("assets/pack/Player/Player_jump.png"),
             background: load("assets/pack/Background/Background.png"),
             tileset: load("assets/pack/Tileset/Tileset.png"),
+            robots: load("assets/pack/Robots/itchio_full_frames_robot.png"),
         }
     })
 }
@@ -125,6 +171,30 @@ impl Assets {
             DrawTextureParams {
                 dest_size: Some(vec2(rect.w, rect.h)),
                 source: Some(src),
+                flip_x,
+                ..Default::default()
+            },
+        );
+    }
+
+    /// Draws one robot frame (sheet-coord source rect) stretched to fill
+    /// `rect` exactly — the robot sprite occupies exactly the old baddie
+    /// rectangle, physics dimensions untouched. `flip_x` mirrors the frame
+    /// for the left/right facing.
+    pub fn draw_robot(&self, src: (i32, i32, i32, i32), rect: Rect, flip_x: bool) {
+        draw_texture_ex(
+            &self.robots,
+            rect.x,
+            rect.y,
+            WHITE,
+            DrawTextureParams {
+                dest_size: Some(vec2(rect.w, rect.h)),
+                source: Some(Rect::new(
+                    src.0 as f32,
+                    src.1 as f32,
+                    src.2 as f32,
+                    src.3 as f32,
+                )),
                 flip_x,
                 ..Default::default()
             },
@@ -257,6 +327,26 @@ mod tests {
         }
         let (x, y, w, h) = PLAYER_JUMP_TRIM;
         assert!(x + w <= PLAYER_JUMP.1 as i32 && y + h <= PLAYER_JUMP.2 as i32);
+    }
+
+    /// Every robot frame cell stays inside the 210×195 sheet.
+    #[test]
+    fn robot_frames_fit_inside_sheet() {
+        for cells in [
+            ROBOT_IDLE.iter(),
+            ROBOT_WALK.iter(),
+            ROBOT_DEAD.iter(),
+            ROBOT_JUMP.iter(),
+        ] {
+            for &(x, y, w, h) in cells {
+                assert!(
+                    x >= 0 && y >= 0 && x + w <= ROBOT_SHEET.0 && y + h <= ROBOT_SHEET.1,
+                    "robot cell ({x},{y},{w},{h}) outside {}×{}",
+                    ROBOT_SHEET.0,
+                    ROBOT_SHEET.1
+                );
+            }
+        }
     }
 
     /// The frame grids match the shipped sheet sizes.
